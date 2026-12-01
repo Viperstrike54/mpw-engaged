@@ -124,8 +124,8 @@ const t=teams.find(x=>x.id===selectedId)||{};
   return `
     <div class="article">
       <button class="link" data-page="Roster">← BACK TO ROSTER</button>
-      <h1>CREATE TAG TEAM</h1>
-      <p class="muted">Create an established MPW tag team using wrestlers from your roster.</p>
+      <h1>${t.id?'EDIT TAG TEAM':'CREATE TAG TEAM'}</h1>
+      <p class="muted">${t.id?'Update your established MPW tag team.':'Create an established MPW tag team using wrestlers from your roster.'}</p>
 
       <form id="teamForm" class="formgrid panel editor">
         <label class="wide">

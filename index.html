@@ -163,21 +163,7 @@ async function saveTeam(e){
   }
 }
 
-  e.preventDefault();
-
-  const data = new FormData(e.target);
-  const member1 = data.get('member1');
-  const member2 = data.get('member2');
-
-  if(!member1 || !member2 || member1 === member2){
-    $('teamSaveStatus').textContent =
-      'Please select two different roster members.';
-    return;
-  }
-
-  $('teamSaveStatus').textContent =
-    'Team validation passed. Firebase saving comes next.';
-}
+  
 function bindRoster(){
   if($('teamForm')){
   $('teamForm').onsubmit=saveTeam;

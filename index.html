@@ -75,7 +75,7 @@ function teamCards(type){
     });
 
     return `
-      <div class="roster-card">
+      <div class="roster-card" data-team="${esc(t.id)}">
         <div class="roster-info">
           <div class="roster-kicker">${type==='tag'?'TAG TEAM':'TRIOS'}</div>
           <h3>${esc(t.name)}</h3>
@@ -90,9 +90,37 @@ function rosterProfile(){let w=wrestlers.find(x=>x.id===selectedId&&(isAdmin()||
 function rosterEditor(){if(!isAdmin())return '<div class="empty">Administrator access required.</div>';let w=wrestlers.find(x=>x.id===rosterEditId)||{};let input=(key,title,wide=false)=>`<label class="${wide?'wide':''}">${title}<input name="${key}" value="${esc(w[key]||'')}"></label>`;return `<div class="article"><button class="link" data-page="Roster">← ROSTER</button><h1>${rosterEditId?'Edit Superstar':'Add Superstar'}</h1><p class="muted">Only published profiles appear publicly. IDs remain stable when ring names change.</p><form id="rosterForm" class="roster-form panel editor">${input('ringName','Ring name *')}${input('name','Full / alternate name')}${input('division','Division')}
 <label><input type="checkbox" name="isHeavyweight" value="true" ${w.isHeavyweight==='true'?'checked':''}> Heavyweight</label>
 <label><input type="checkbox" name="isWomensDivision" value="true" ${w.isWomensDivision==='true'?'checked':''}> Women's Division</label>${`<label>Status<select name="status">${[...new Set([...rosterStatuses,w.status].filter(Boolean))].map(x=>`<option ${x===(w.status||'Active')?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`}${input('statusReason','Status reason')}${input('imageUrl','Photo URL',true)}${input('hometown','Hometown')}${input('height','Height')}${input('weight','Weight')}${input('debut','Debut')}${input('aliases','Past ring names (comma-separated)',true)}${input('teams','Tag teams')}${input('factions','Factions')}${input('finisher','Finishing move')}${input('achievements','Achievements',true)}<label class="wide">Biography<textarea name="bio" rows="6">${esc(w.bio||'')}</textarea></label><label>Visibility<select name="visibility"><option value="public" ${w.visibility!=='hidden'?'selected':''}>Public</option><option value="hidden" ${w.visibility==='hidden'?'selected':''}>Hidden</option></select></label><label>Publishing<select name="published"><option value="true" ${w.published!==false?'selected':''}>Published</option><option value="false" ${w.published===false?'selected':''}>Draft</option></select></label><div class="wide actions"><button class="button" type="submit">SAVE SUPERSTAR</button><span class="status" id="rosterSaveStatus"></span></div></form></div>`}
-function teamEditor(){
-  if(!isAdmin()) return '<div class="empty">Administrator access required.</div>';
+function teamProfile(){
+  const t=teams.find(t=>t.id===selectedId);
 
+  if(!t){
+    return '<div class="empty">Team not found.</div>';
+  }
+
+  const members=(t.memberIds||[]).map(id=>{
+    const w=rosterPublic().find(w=>w.id===id);
+    return w?(w.ringName||w.name):'Unavailable';
+  });
+
+  return `
+    <div class="article">
+      <button class="link" data-page="Roster">← BACK TO ROSTER</button>
+      <div class="eyebrow">${t.type==='tag'?'TAG TEAM':'TRIOS'}</div>
+      <h1>${esc(t.name)}</h1>
+
+      ${isAdmin()?'<button class="button" id="teamEdit">EDIT TEAM</button>':''}
+
+      <div class="panel">
+        <h2>Team Profile</h2>
+        <p><strong>Status:</strong> ${esc(t.status||'Active')}</p>
+        <h2>Members</h2>
+        ${members.map(name=>`<p>${esc(name)}</p>`).join('')}
+      </div>
+    </div>
+  `;
+}function teamEditor(){
+  if(!isAdmin()) return '<div class="empty">Administrator access required.</div>';
+const t=teams.find(x=>x.id===selectedId)||{};
   return `
     <div class="article">
       <button class="link" data-page="Roster">← BACK TO ROSTER</button>
@@ -102,15 +130,15 @@ function teamEditor(){
       <form id="teamForm" class="formgrid panel editor">
         <label class="wide">
           Team Name *
-          <input name="teamName" required placeholder="Enter team name">
+          <input name="teamName" required placeholder="Enter team name" value="${esc(t.name||'')}">
         </label>
 
         <label>
           Team Status
           <select name="teamStatus">
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="Disbanded">Disbanded</option>
+            <option value="Active" ${t.status==='Active'?'selected':''}>Active</option>
+<option value="Inactive" ${t.status==='Inactive'?'selected':''}>Inactive</option>
+<option value="Disbanded" ${t.status==='Disbanded'?'selected':''}>Disbanded</option>
           </select>
         </label>
 <div class="wide">
@@ -122,7 +150,7 @@ function teamEditor(){
     <select name="member1" required>
       <option value="">Select a wrestler</option>
       ${rosterPublic().map(w=>`
-        <option value="${esc(w.id)}">${esc(w.ringName||w.name)}</option>
+      <option value="${esc(w.id)}" ${w.id===t.memberIds?.[0]?'selected':''}>${esc(w.ringName||w.name)}</option>
       `).join('')}
     </select>
   </label>
@@ -132,7 +160,7 @@ function teamEditor(){
     <select name="member2" required>
       <option value="">Select a wrestler</option>
       ${rosterPublic().map(w=>`
-        <option value="${esc(w.id)}">${esc(w.ringName||w.name)}</option>
+     <option value="${esc(w.id)}" ${w.id===t.memberIds?.[1]?'selected':''}>${esc(w.ringName||w.name)}</option>
       `).join('')}
     </select>
   </label>
@@ -173,14 +201,22 @@ async function saveTeam(e){
   status.textContent = 'Saving team...';
 
   try {
-    await addDoc(collection(db, 'teams'), {
-      name: teamName,
-      type: 'tag',
-      status: teamStatus,
-      memberIds: [member1, member2],
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp()
-    });
+    const payload = {
+  name: teamName,
+  type: 'tag',
+  status: teamStatus,
+  memberIds: [member1, member2],
+  updatedAt: serverTimestamp()
+};
+
+if(selectedId){
+  await updateDoc(doc(db, 'teams', selectedId), payload);
+} else {
+  await addDoc(collection(db, 'teams'), {
+    ...payload,
+    createdAt: serverTimestamp()
+  });
+}
 
     status.textContent = 'Tag Team saved successfully!';
     e.target.reset();
@@ -193,6 +229,16 @@ async function saveTeam(e){
 
   
 function bindRoster(){
+  if($('teamEdit')){
+    $('teamEdit').onclick=()=>{
+      go('teamEditor',selectedId);
+    };
+  }
+  document.querySelectorAll('[data-team]').forEach(card=>{
+  card.onclick=()=>{
+    go('teamProfile',card.dataset.team);
+  };
+});
   if($('teamForm')){
   $('teamForm').onsubmit=saveTeam;
 }
@@ -204,7 +250,7 @@ document.querySelectorAll('[data-roster-tab]').forEach(button=>{
 });
 if($('rosterAddTeam')){
   $('rosterAddTeam').onclick=()=>{
-    go('teamEditor');
+    go('teamEditor',null);
   };
 }if($('rosterAdd'))$('rosterAdd').onclick=()=>{rosterEditId=null;go('rosterEditor')};if($('rosterEdit'))$('rosterEdit').onclick=()=>{rosterEditId=selectedId;go('rosterEditor')};if($('rosterSearch'))$('rosterSearch').oninput=e=>{rosterQuery=e.target.value;refreshRosterCards()};if($('rosterDivision'))$('rosterDivision').onchange=e=>{rosterDivision=e.target.value;refreshRosterCards()};bindRosterCards();if($('rosterForm'))$('rosterForm').onsubmit=saveWrestler}
 function refreshRosterCards(){let a=rosterPublic().filter(w=>(rosterDivision==='All'||(w.division||'Unassigned')===rosterDivision)&&[w.name,w.ringName,w.aliases,w.teams,w.factions].join(' ').toLowerCase().includes(rosterQuery.toLowerCase()));$('rosterCards').innerHTML=rosterCards(a);bindRosterCards()}
@@ -241,7 +287,7 @@ function listenTeams(){
     if(page==='Roster') render();
   });
 }
-function render(){nav();staffNav();let html=page==='home'?home():page==='event'?event():page==='news'||page==='promos'?archive(page):page==='article'?article():page==='login'?login():page==='desk'?desk():page==='editor'?editor():page==='Roster'?roster():page==='rosterProfile'?rosterProfile():page==='rosterEditor'?rosterEditor():page==='teamEditor'?teamEditor():page==='activity'?'<div class="article"><button class="link" data-page="home">← BACK TO HOME</button><h1>Happening Now</h1><div class="empty">No official activity updates have been published yet.</div></div>':`<div class="coming"><div class="eyebrow">MPW ENGAGED</div><h1>${esc(page)}</h1><p class="muted">COMING SOON · Planned for a future update</p><button class="button outline" data-page="home">RETURN HOME</button></div>`;$('app').innerHTML=(notice?`<div class="admin-note" style="margin-bottom:15px">${esc(notice)}</div>`:'')+html;notice='';$('app').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));$('app').querySelectorAll('[data-article]').forEach(b=>b.onclick=()=>go('article',b.dataset.article));if($('hero'))$('hero').onclick=()=>go('event');if($('eventBtn'))$('eventBtn').onclick=()=>go('event');if($('search'))$('search').oninput=e=>{searchTerm=e.target.value;$('results').innerHTML=archiveResults(page==='news'?publicNews():publicPromos());bindArticles()};bindArticles();bindRoster();if($('loginForm'))$('loginForm').onsubmit=async e=>{e.preventDefault();let d=new FormData(e.target);try{await signInWithEmailAndPassword(auth,d.get('email'),d.get('password'));go('desk')}catch(err){$('loginError').textContent=niceError(err)}};if($('newPost'))$('newPost').onclick=()=>{editId=null;go('editor')};$('app').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editId=b.dataset.edit;go('editor')});$('app').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approve(b.dataset.approve));$('app').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removePost(b.dataset.delete));if($('editorForm')){ $('editorForm').onsubmit=e=>{e.preventDefault();savePost(false)};if($('publishNow'))$('publishNow').onclick=()=>savePost(true)} }
+function render(){nav();staffNav();let html=page==='home'?home():page==='event'?event():page==='news'||page==='promos'?archive(page):page==='article'?article():page==='login'?login():page==='desk'?desk():page==='editor'?editor():page==='Roster'?roster():page==='rosterProfile'?rosterProfile():page==='rosterEditor'?rosterEditor():page==='teamEditor'?teamEditor():page==='teamProfile'?teamProfile():page==='activity'?'<div class="article"><button class="link" data-page="home">← BACK TO HOME</button><h1>Happening Now</h1><div class="empty">No official activity updates have been published yet.</div></div>':`<div class="coming"><div class="eyebrow">MPW ENGAGED</div><h1>${esc(page)}</h1><p class="muted">COMING SOON · Planned for a future update</p><button class="button outline" data-page="home">RETURN HOME</button></div>`;$('app').innerHTML=(notice?`<div class="admin-note" style="margin-bottom:15px">${esc(notice)}</div>`:'')+html;notice='';$('app').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));$('app').querySelectorAll('[data-article]').forEach(b=>b.onclick=()=>go('article',b.dataset.article));if($('hero'))$('hero').onclick=()=>go('event');if($('eventBtn'))$('eventBtn').onclick=()=>go('event');if($('search'))$('search').oninput=e=>{searchTerm=e.target.value;$('results').innerHTML=archiveResults(page==='news'?publicNews():publicPromos());bindArticles()};bindArticles();bindRoster();if($('loginForm'))$('loginForm').onsubmit=async e=>{e.preventDefault();let d=new FormData(e.target);try{await signInWithEmailAndPassword(auth,d.get('email'),d.get('password'));go('desk')}catch(err){$('loginError').textContent=niceError(err)}};if($('newPost'))$('newPost').onclick=()=>{editId=null;go('editor')};$('app').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editId=b.dataset.edit;go('editor')});$('app').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approve(b.dataset.approve));$('app').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removePost(b.dataset.delete));if($('editorForm')){ $('editorForm').onsubmit=e=>{e.preventDefault();savePost(false)};if($('publishNow'))$('publishNow').onclick=()=>savePost(true)} }
 function bindArticles(){$('app').querySelectorAll('[data-article]').forEach(b=>b.onclick=()=>go('article',b.dataset.article))}
 async function savePost(publish){let f=$('editorForm');if(!f.reportValidity())return;let d=new FormData(f),payload={kind:d.get('kind'),title:d.get('title').trim(),category:d.get('category').trim(),wrestler:d.get('wrestler').trim(),imageUrl:d.get('imageUrl').trim(),body:d.get('body').trim(),updatedAt:serverTimestamp()};if(!payload.title||!payload.body)return;if(!isAdmin()&&publish)return;payload.status=publish?'published':'draft';try{if(editId){let p=[...posts,...myDrafts,...allPending].find(x=>x.id===editId);if(!p)throw Error('Post not found.');if(!isAdmin()&&(p.authorUid!==me.uid||p.status!=='draft'))throw Error('You may edit only your own drafts.');await updateDoc(doc(db,'content',editId),payload)}else{payload.authorUid=me.uid;payload.createdAt=serverTimestamp();await addDoc(collection(db,'content'),payload)}editId=null;go('desk');flash(publish?'Post published successfully.':'Draft saved.')}catch(e){$('editorStatus').textContent=niceError(e);$('editorStatus').classList.add('error')}}
 async function approve(id){if(!isAdmin())return;let p=allPending.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,'content',id),{status:'published',updatedAt:serverTimestamp()});flash('Post approved and published.')}catch(e){flash('Unable to approve: '+niceError(e))}}

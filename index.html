@@ -44,7 +44,7 @@ function desk(){if(!isStaff())return '<div class="empty">You do not have an acti
 function editor(){if(!isStaff())return '<div class="empty">Not authorized.</div>';let p=[...posts,...myDrafts,...allPending].find(x=>x.id===editId)||{};return `<div class="article"><button class="link" data-page="desk">← BACK TO DASHBOARD</button><h1>${editId?'Edit Submission':'Create Post'}</h1><div class="admin-note">${isAdmin()?'Administrator: You can publish directly.':'Contributor: Saving creates a private draft. Only the administrator can publish it.'} Image links must point to official MPW assets; image uploads will be added in a later update.</div><form id="editorForm" class="formgrid panel editor"><label>Post type<select name="kind"><option value="news" ${p.kind==='news'?'selected':''}>Breaking News</option><option value="promo" ${p.kind==='promo'?'selected':''}>Superstar Promo</option><option value="activity" ${p.kind==='activity'?'selected':''}>Happening Now</option></select></label><label>Headline<input name="title" required maxlength="180" value="${esc(p.title||'')}"></label><label>Category<input name="category" value="${esc(p.category||'')}"></label><label>Wrestler (optional)<input name="wrestler" value="${esc(p.wrestler||'')}"></label><label>Official image URL (optional)<input name="imageUrl" type="url" value="${esc(p.imageUrl||'')}"></label><label>Article / Promo<textarea name="body" required rows="12">${esc(p.body||'')}</textarea></label><div class="actions"><button class="button" type="submit">${isAdmin()?'SAVE DRAFT':'SAVE DRAFT'}</button>${isAdmin()?'<button class="button outline" type="button" id="publishNow">PUBLISH NOW</button>':''}</div><div class="status" id="editorStatus"></div></form></div>`}
 
 // Roster milestone: stable Firestore document IDs, public profiles, admin-only editing.
-let wrestlers=[],rosterTab='superstars',rosterQuery='',rosterDivision='All',rosterEditId=null,unsubRoster=null,rosterError='';
+let wrestlers=[],teams=[],unsubTeams=null,teamError='',rosterTab='superstars',rosterQuery='',rosterDivision='All',rosterEditId=null,unsubRoster=null,rosterError='';
 const rosterStatuses=['Active','Injured','Inactive','Retired','Legend','Alumni','Suspended','On Leave'];
 const rosterFields=['name','ringName','division','isHeavyweight','isWomensDivision','status','statusReason','imageUrl','hometown','height','weight','debut','aliases','teams','factions','finisher','bio','achievements'];
 function rosterPublic(){return wrestlers.filter(w=>isAdmin()||(w.visibility==='public'&&w.published===true)).sort((a,b)=>(a.ringName||a.name||'').localeCompare(b.ringName||b.name||''))}
@@ -53,11 +53,39 @@ function roster(){let all=rosterPublic(),divisions=['All',...new Set(all.map(w=>
 <button class="button ${rosterTab==='tag'?'':'outline'}" data-roster-tab="tag">TAG TEAMS</button>
 <button class="button ${rosterTab==='trios'?'':'outline'}" data-roster-tab="trios">TRIOS</button>
 </div>${rosterTab==='tag'
-? `<div class="panel"><h2>TAG TEAMS</h2>${isAdmin()?'<button class="button" id="rosterAddTeam">+ ADD TAG TEAM</button>':''}<p>Established tag team directory coming soon.</p></div>`
+? `<div class="panel"><h2>TAG TEAMS</h2>${isAdmin()?'<button class="button" id="rosterAddTeam">+ ADD TAG TEAM</button>':''}${teamCards('tag')}</div>`
 : rosterTab==='trios'
 ? '<div class="panel"><h2>TRIOS</h2><p>Established trios directory coming soon.</p></div>'
 : `<p class="muted">Explore the official roster and superstar profiles.</p>${isAdmin()?'<button class="button" id="rosterAdd">+ ADD SUPERSTAR</button>':''}${rosterError?`<p class="status error">${esc(rosterError)}</p>`:''}<div class="roster-tools"><input id="rosterSearch" aria-label="Search wrestlers" placeholder="Search superstars…" value="${esc(rosterQuery)}"><select id="rosterDivision" aria-label="Filter division">${divisions.map(d=>`<option ${d===rosterDivision?'selected':''}>${esc(d)}</option>`).join('')}</select></div><div id="rosterCards" class="roster-grid">${rosterCards(filtered)}</div></div>`}`}
-function rosterCards(a){return a.length?a.map(w=>`<div class="roster-card" data-wrestler="${esc(w.id)}"><div class="roster-photo">${w.imageUrl?`<img loading="lazy" src="${esc(w.imageUrl)}" alt="${esc(w.ringName||w.name)}">`:esc((w.ringName||w.name||'?').slice(0,1).toUpperCase())}</div><div class="roster-info"><div class="roster-kicker">${esc(w.division||'MPW Superstar')}</div><h3>${esc(w.ringName||w.name)}</h3><span class="muted">${esc(w.status||'Active')}</span></div></div>`).join(''):'<div class="empty">No matching superstars. Drafts are visible to admins only.</div>'}
+function teamCards(type){
+  if(teamError){
+    return `<p class="status error">${esc(teamError)}</p>`;
+  }
+
+  const list=teams.filter(t=>t.type===type);
+
+  if(!list.length){
+    return '<div class="empty">No established teams yet.</div>';
+  }
+
+  return `<div class="roster-grid">${list.map(t=>{
+    const members=(t.memberIds||[]).map(id=>{
+      const w=rosterPublic().find(w=>w.id===id);
+      return w?(w.ringName||w.name):'Unavailable';
+    });
+
+    return `
+      <div class="roster-card">
+        <div class="roster-info">
+          <div class="roster-kicker">${type==='tag'?'TAG TEAM':'TRIOS'}</div>
+          <h3>${esc(t.name)}</h3>
+          <p>${esc(members.join(' & '))}</p>
+          <span class="muted">${esc(t.status||'Active')}</span>
+        </div>
+      </div>
+    `;
+  }).join('')}</div>`;
+}function rosterCards(a){return a.length?a.map(w=>`<div class="roster-card" data-wrestler="${esc(w.id)}"><div class="roster-photo">${w.imageUrl?`<img loading="lazy" src="${esc(w.imageUrl)}" alt="${esc(w.ringName||w.name)}">`:esc((w.ringName||w.name||'?').slice(0,1).toUpperCase())}</div><div class="roster-info"><div class="roster-kicker">${esc(w.division||'MPW Superstar')}</div><h3>${esc(w.ringName||w.name)}</h3><span class="muted">${esc(w.status||'Active')}</span></div></div>`).join(''):'<div class="empty">No matching superstars. Drafts are visible to admins only.</div>'}
 function rosterProfile(){let w=wrestlers.find(x=>x.id===selectedId&&(isAdmin()||(x.visibility==='public'&&x.published===true)));if(!w)return '<div class="empty">Superstar not found or not published.</div>';return `<div class="article"><button class="link" data-page="Roster">← ROSTER</button><div class="eyebrow">${esc(w.division||'MPW SUPERSTAR')}</div><h1>${esc(w.ringName||w.name)}</h1><div class="roster-detail"><div>${w.imageUrl?`<img src="${esc(w.imageUrl)}" alt="${esc(w.ringName||w.name)}">`:'<div class="roster-photo">MPW</div>'}</div><div><h2>Superstar Profile</h2>${[['Status',w.status],['Real / alternate name',w.name&&w.name!==w.ringName?w.name:''],['Hometown',w.hometown],['Height',w.height],['Weight',w.weight],['Debut',w.debut],['Other ring names',w.aliases],['Tag teams',w.teams],['Factions',w.factions],['Finisher',w.finisher],['Achievements',w.achievements]].filter(([k,v])=>v).map(([k,v])=>`<p><strong>${esc(k)}:</strong> ${esc(v)}</p>`).join('')}${w.bio?`<h2>Biography</h2><div class="post-body">${esc(w.bio)}</div>`:''}${isAdmin()?`<button class="button" id="rosterEdit">EDIT PROFILE</button>`:''}</div></div></div>`}
 function rosterEditor(){if(!isAdmin())return '<div class="empty">Administrator access required.</div>';let w=wrestlers.find(x=>x.id===rosterEditId)||{};let input=(key,title,wide=false)=>`<label class="${wide?'wide':''}">${title}<input name="${key}" value="${esc(w[key]||'')}"></label>`;return `<div class="article"><button class="link" data-page="Roster">← ROSTER</button><h1>${rosterEditId?'Edit Superstar':'Add Superstar'}</h1><p class="muted">Only published profiles appear publicly. IDs remain stable when ring names change.</p><form id="rosterForm" class="roster-form panel editor">${input('ringName','Ring name *')}${input('name','Full / alternate name')}${input('division','Division')}
 <label><input type="checkbox" name="isHeavyweight" value="true" ${w.isHeavyweight==='true'?'checked':''}> Heavyweight</label>
@@ -195,7 +223,24 @@ function listenRoster(){
     if(['Roster','rosterProfile'].includes(page))render()
   })
 }
+function listenTeams(){
+  if(unsubTeams){
+    unsubTeams();
+    unsubTeams=null;
+  }
 
+  unsubTeams=onSnapshot(collection(db,'teams'),snapshot=>{
+    teams=snapshot.docs.map(d=>({id:d.id,...d.data()}));
+    teamError='';
+
+    if(page==='Roster') render();
+
+  },err=>{
+    teamError='Teams could not load: '+niceError(err);
+
+    if(page==='Roster') render();
+  });
+}
 function render(){nav();staffNav();let html=page==='home'?home():page==='event'?event():page==='news'||page==='promos'?archive(page):page==='article'?article():page==='login'?login():page==='desk'?desk():page==='editor'?editor():page==='Roster'?roster():page==='rosterProfile'?rosterProfile():page==='rosterEditor'?rosterEditor():page==='teamEditor'?teamEditor():page==='activity'?'<div class="article"><button class="link" data-page="home">← BACK TO HOME</button><h1>Happening Now</h1><div class="empty">No official activity updates have been published yet.</div></div>':`<div class="coming"><div class="eyebrow">MPW ENGAGED</div><h1>${esc(page)}</h1><p class="muted">COMING SOON · Planned for a future update</p><button class="button outline" data-page="home">RETURN HOME</button></div>`;$('app').innerHTML=(notice?`<div class="admin-note" style="margin-bottom:15px">${esc(notice)}</div>`:'')+html;notice='';$('app').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));$('app').querySelectorAll('[data-article]').forEach(b=>b.onclick=()=>go('article',b.dataset.article));if($('hero'))$('hero').onclick=()=>go('event');if($('eventBtn'))$('eventBtn').onclick=()=>go('event');if($('search'))$('search').oninput=e=>{searchTerm=e.target.value;$('results').innerHTML=archiveResults(page==='news'?publicNews():publicPromos());bindArticles()};bindArticles();bindRoster();if($('loginForm'))$('loginForm').onsubmit=async e=>{e.preventDefault();let d=new FormData(e.target);try{await signInWithEmailAndPassword(auth,d.get('email'),d.get('password'));go('desk')}catch(err){$('loginError').textContent=niceError(err)}};if($('newPost'))$('newPost').onclick=()=>{editId=null;go('editor')};$('app').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editId=b.dataset.edit;go('editor')});$('app').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>approve(b.dataset.approve));$('app').querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>removePost(b.dataset.delete));if($('editorForm')){ $('editorForm').onsubmit=e=>{e.preventDefault();savePost(false)};if($('publishNow'))$('publishNow').onclick=()=>savePost(true)} }
 function bindArticles(){$('app').querySelectorAll('[data-article]').forEach(b=>b.onclick=()=>go('article',b.dataset.article))}
 async function savePost(publish){let f=$('editorForm');if(!f.reportValidity())return;let d=new FormData(f),payload={kind:d.get('kind'),title:d.get('title').trim(),category:d.get('category').trim(),wrestler:d.get('wrestler').trim(),imageUrl:d.get('imageUrl').trim(),body:d.get('body').trim(),updatedAt:serverTimestamp()};if(!payload.title||!payload.body)return;if(!isAdmin()&&publish)return;payload.status=publish?'published':'draft';try{if(editId){let p=[...posts,...myDrafts,...allPending].find(x=>x.id===editId);if(!p)throw Error('Post not found.');if(!isAdmin()&&(p.authorUid!==me.uid||p.status!=='draft'))throw Error('You may edit only your own drafts.');await updateDoc(doc(db,'content',editId),payload)}else{payload.authorUid=me.uid;payload.createdAt=serverTimestamp();await addDoc(collection(db,'content'),payload)}editId=null;go('desk');flash(publish?'Post published successfully.':'Draft saved.')}catch(e){$('editorStatus').textContent=niceError(e);$('editorStatus').classList.add('error')}}
@@ -203,6 +248,6 @@ async function approve(id){if(!isAdmin())return;let p=allPending.find(x=>x.id===
 async function removePost(id){if(!isAdmin()||!confirm('Permanently delete this post?'))return;try{await deleteDoc(doc(db,'content',id));flash('Post deleted.')}catch(e){flash('Unable to delete: '+niceError(e))}}
 function listen(){if(unsubPublic)unsubPublic();unsubPublic=onSnapshot(query(collection(db,'content'),where('status','==','published')),snap=>{posts=snap.docs.map(d=>({id:d.id,...d.data()}));if(['home','news','promos','activity','article','desk'].includes(page))render()},e=>{console.error('Public content loading failed:',e);if(page==='home')flash('Live posts are temporarily unavailable. Showing built-in content.')})}
 function stopPrivate(){if(unsubMine)unsubMine();if(unsubPending)unsubPending();unsubMine=unsubPending=null;myDrafts=[];allPending=[]}
-onAuthStateChanged(auth,async user=>{stopPrivate();me=user;role='';if(user){try{let profile=await getDoc(doc(db,'users',user.uid));if(profile.exists()&&profile.data().active===true)role=profile.data().role||'';if(isStaff()){unsubMine=onSnapshot(query(collection(db,'content'),where('authorUid','==',user.uid)),s=>{myDrafts=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.status==='draft');if(page==='desk')render()},console.error);if(isAdmin())unsubPending=onSnapshot(query(collection(db,'content'),where('status','==','draft')),s=>{allPending=s.docs.map(d=>({id:d.id,...d.data()}));if(page==='desk')render()},console.error)}}catch(e){console.error(e);notice='Could not verify your editor profile.'}}listenRoster();render()});
+onAuthStateChanged(auth,async user=>{stopPrivate();me=user;role='';if(user){try{let profile=await getDoc(doc(db,'users',user.uid));if(profile.exists()&&profile.data().active===true)role=profile.data().role||'';if(isStaff()){unsubMine=onSnapshot(query(collection(db,'content'),where('authorUid','==',user.uid)),s=>{myDrafts=s.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.status==='draft');if(page==='desk')render()},console.error);if(isAdmin())unsubPending=onSnapshot(query(collection(db,'content'),where('status','==','draft')),s=>{allPending=s.docs.map(d=>({id:d.id,...d.data()}));if(page==='desk')render()},console.error)}}catch(e){console.error(e);notice='Could not verify your editor profile.'}}listenRoster();listenTeams();render()});
 listen();render();
 </script></body></html>

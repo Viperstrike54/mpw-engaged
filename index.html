@@ -75,7 +75,8 @@ function teamCards(type){
     });
 
     return `
-      <div class="roster-card" data-team="${esc(t.id)}">
+    <div class="roster-card" data-team="${esc(t.id)}">
+      ${(t.logoUrl||t.imageUrl)?`<div class="roster-photo"><img loading="lazy" src="${esc(t.logoUrl||t.imageUrl)}" alt="${esc(t.name)}" style="object-fit:contain;"></div>`:''}  
         <div class="roster-info">
           <div class="roster-kicker">${type==='tag'?'TAG TEAM':'TRIOS'}</div>
           <h3>${esc(t.name)}</h3>

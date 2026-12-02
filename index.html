@@ -55,7 +55,7 @@ function roster(){let all=rosterPublic(),divisions=['All',...new Set(all.map(w=>
 </div>${rosterTab==='tag'
 ? `<div class="panel"><h2>TAG TEAMS</h2>${isAdmin()?'<button class="button" id="rosterAddTeam">+ ADD TAG TEAM</button>':''}${teamCards('tag')}</div>`
 : rosterTab==='trios'
-? '<div class="panel"><h2>TRIOS</h2><p>Established trios directory coming soon.</p></div>'
+? `<div class="panel"><h2>TRIOS</h2>${isAdmin()?'<button class="button" id="rosterAddTrios">+ ADD TRIOS</button>':''}${teamCards('trios')}</div>`
 : `<p class="muted">Explore the official roster and superstar profiles.</p>${isAdmin()?'<button class="button" id="rosterAdd">+ ADD SUPERSTAR</button>':''}${rosterError?`<p class="status error">${esc(rosterError)}</p>`:''}<div class="roster-tools"><input id="rosterSearch" aria-label="Search wrestlers" placeholder="Search superstars…" value="${esc(rosterQuery)}"><select id="rosterDivision" aria-label="Filter division">${divisions.map(d=>`<option ${d===rosterDivision?'selected':''}>${esc(d)}</option>`).join('')}</select></div><div id="rosterCards" class="roster-grid">${rosterCards(filtered)}</div></div>`}`}
 function teamCards(type){
   if(teamError){
@@ -125,11 +125,13 @@ ${t.imageUrl?`<img src="${esc(t.imageUrl)}" alt="Team Photo" style="display:bloc
 }function teamEditor(){
   if(!isAdmin()) return '<div class="empty">Administrator access required.</div>';
 const t=teams.find(x=>x.id===selectedId)||{};
+const teamType=t.type||(rosterTab==='trios'?'trios':'tag');
+const isTrios=teamType==='trios';
   return `
     <div class="article">
       <button class="link" data-page="Roster">← BACK TO ROSTER</button>
-      <h1>${t.id?'EDIT TAG TEAM':'CREATE TAG TEAM'}</h1>
-      <p class="muted">${t.id?'Update your established MPW tag team.':'Create an established MPW tag team using wrestlers from your roster.'}</p>
+      <h1>${t.id?'EDIT':'CREATE'} ${isTrios?'TRIOS':'TAG TEAM'}</h1>
+  <p class="muted">${t.id?'Update':'Create'} your established MPW ${isTrios?'trios team':'tag team'}.</p>
 
       <form id="teamForm" class="formgrid panel editor">
         <label class="wide">
@@ -181,9 +183,20 @@ const t=teams.find(x=>x.id===selectedId)||{};
       `).join('')}
     </select>
   </label>
+  ${isTrios?`
+<label>
+  Wrestler 3
+  <select name="member3" required>
+    <option value="">Select a wrestler</option>
+    ${rosterPublic().map(w=>`
+      <option value="${esc(w.id)}" ${w.id===t.memberIds?.[2]?'selected':''}>${esc(w.ringName||w.name)}</option>
+    `).join('')}
+  </select>
+</label>
+`:''}
 </div>
         <div class="wide actions">
-          <button class="button" type="submit">SAVE TAG TEAM</button>
+<button class="button" type="submit">SAVE ${isTrios?'TRIOS':'TAG TEAM'}</button>
           <span class="status" id="teamSaveStatus"></span>
         </div>
       </form>
@@ -198,20 +211,27 @@ async function saveTeam(e){
   const data = new FormData(e.target);
   const teamName = String(data.get('teamName') || '').trim();
   const teamStatus = String(data.get('teamStatus') || 'Active');
-  const member1 = data.get('member1');
-  const member2 = data.get('member2');
-  const status = $('teamSaveStatus');
+ const teamType = teams.find(t=>t.id===selectedId)?.type || (rosterTab==='trios'?'trios':'tag');
+const member1 = data.get('member1');
+const member2 = data.get('member2');
+const member3 = data.get('member3');
+const memberIds = teamType==='trios'
+  ? [member1, member2, member3]
+  : [member1, member2];
 
-  if(!teamName || !member1 || !member2 || member1 === member2){
-    status.textContent = 'Enter a team name and select two different roster members.';
-    return;
-  }
+const status = $('teamSaveStatus');
 
-  const validIds = new Set(wrestlers.map(w => w.id));
-  if(!validIds.has(member1) || !validIds.has(member2)){
-    status.textContent = 'Please select members from the MPW Roster.';
-    return;
-  }
+if(!teamName || memberIds.some(id=>!id) || new Set(memberIds).size!==memberIds.length){
+  status.textContent = 'Enter a team name and select different roster members.';
+  return;
+}
+
+const validIds = new Set(wrestlers.map(w=>w.id));
+
+if(memberIds.some(id=>!validIds.has(id))){
+  status.textContent = 'Please select members from the MPW Roster.';
+  return;
+}
 
   const button = e.target.querySelector('[type="submit"]');
   button.disabled = true;
@@ -222,9 +242,9 @@ async function saveTeam(e){
   name: teamName,logoUrl: String(data.get('logoUrl') || '').trim(),
 imageUrl: String(data.get('imageUrl') || '').trim(),
 bio: String(data.get('bio') || '').trim(),
-  type: 'tag',
+  type: teamType,
   status: teamStatus,
-  memberIds: [member1, member2],
+  memberIds: memberIds,
   updatedAt: serverTimestamp()
 };
 
@@ -267,7 +287,11 @@ document.querySelectorAll('[data-roster-tab]').forEach(button=>{
     go('Roster');
   };
 });
-if($('rosterAddTeam')){
+if($('rosterAddTrios')){
+  $('rosterAddTrios').onclick=()=>{
+    go('teamEditor',null);
+  };
+}if($('rosterAddTeam')){
   $('rosterAddTeam').onclick=()=>{
     go('teamEditor',null);
   };

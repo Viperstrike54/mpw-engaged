@@ -107,11 +107,14 @@ function teamProfile(){
       <button class="link" data-page="Roster">← BACK TO ROSTER</button>
       <div class="eyebrow">${t.type==='tag'?'TAG TEAM':'TRIOS'}</div>
       <h1>${esc(t.name)}</h1>
+${t.logoUrl?`<img src="${esc(t.logoUrl)}" alt="Team Logo" style="display:block;max-width:200px;max-height:200px;object-fit:contain;margin:16px 0;">`:''}
 
+${t.imageUrl?`<img src="${esc(t.imageUrl)}" alt="Team Photo" style="display:block;width:100%;max-width:700px;border-radius:12px;margin:16px 0;">`:''}
       ${isAdmin()?'<button class="button" id="teamEdit">EDIT TEAM</button>':''}
 
       <div class="panel">
         <h2>Team Profile</h2>
+        ${t.bio?`<h2>Biography</h2><p style="white-space:pre-wrap;">${esc(t.bio)}</p>`:''}
         <p><strong>Status:</strong> ${esc(t.status||'Active')}</p>
         <h2>Members</h2>
         ${members.map(name=>`<p>${esc(name)}</p>`).join('')}
@@ -132,7 +135,20 @@ const t=teams.find(x=>x.id===selectedId)||{};
           Team Name *
           <input name="teamName" required placeholder="Enter team name" value="${esc(t.name||'')}">
         </label>
+<label class="wide">
+  Team Logo URL
+  <input type="url" name="logoUrl" value="${esc(t.logoUrl||'')}" placeholder="Enter team logo URL">
+</label>
 
+<label class="wide">
+  Team Photo URL
+  <input type="url" name="imageUrl" value="${esc(t.imageUrl||'')}" placeholder="Enter team photo URL">
+</label>
+
+<label class="wide">
+  Team Biography
+  <textarea name="bio" rows="6" placeholder="Enter team history and biography">${esc(t.bio||'')}</textarea>
+</label>
         <label>
           Team Status
           <select name="teamStatus">
@@ -202,7 +218,9 @@ async function saveTeam(e){
 
   try {
     const payload = {
-  name: teamName,
+  name: teamName,logoUrl: String(data.get('logoUrl') || '').trim(),
+imageUrl: String(data.get('imageUrl') || '').trim(),
+bio: String(data.get('bio') || '').trim(),
   type: 'tag',
   status: teamStatus,
   memberIds: [member1, member2],

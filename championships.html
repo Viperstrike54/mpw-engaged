@@ -176,7 +176,7 @@ import {initializeApp} from
 
 import {
  getFirestore,collection,doc,getDoc,getDocs,
- setDoc,updateDoc
+ setDoc,updateDoc,query,where,runTransaction
 } from
  "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
@@ -373,6 +373,7 @@ function render(){
    ${button("Edit Championship","title")}
    ${button("Adjust Prestige","prestige")}
    ${button("Add Reign","reign")}
+    ${button("Import Event Result","import")}
   </div>`:"";
 
  const image=t.image
@@ -810,6 +811,68 @@ function editMatch(id){
  );
 }
 
+
+async function importEventResult(){
+ if(!admin)return;
+ const titleId=selected;
+ try{
+  message("Loading published event results...");
+  const events=await getDocs(query(collection(db,"events"),where("publicationStatus","==","published")));
+  const groups=await Promise.all(events.docs.map(async e=>{
+   const matches=await getDocs(collection(db,"events",e.id,"matches"));
+   return matches.docs.map(m=>({eventId:e.id,matchId:m.id,event:e.data().title||"Untitled Event",date:e.data().date||"",...m.data()}));
+  }));
+  if(!admin||selected!==titleId)return;
+  const t=current();
+  const candidates=groups.flat().filter(m=>m.completed===true&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.order)-Number(b.order));
+  message("Published results loaded. Select the championship match to import.");
+  if(!candidates.length){alert("No unimported completed results found.");return;}
+  openModal("Import Event Result — "+t.name,
+   `<p>Choose a title match explicitly. Import in chronological order. Do not import matches already entered manually.</p><label>Completed match</label><select id="fSource">${candidates.map((m,i)=>`<option value="${i}">${esc(m.date)} — ${esc(m.event)} — ${esc(m.name)} — ${esc(m.winnerLabel||m.resultType)}</option>`).join("")}</select>`+
+   choice("Championship outcome","fOutcome",["Choose outcome","Successful Defense","Retained (no defense credit)","Title Changed","Vacant Title Won","History Only"],"Choose outcome")+
+   field("Notes (optional)","fNotes"),async()=>{
+    const m=candidates[Number(val("fSource"))], outcome=val("fOutcome"), notes=val("fNotes");
+    if(!m||outcome==="Choose outcome"){alert("Choose a match and outcome.");return;}
+    if(!confirm("Import this result into "+t.name+"? Confirm it has not already been entered manually."))return;
+    try{
+     await runTransaction(db,async tx=>{
+      if(!admin)throw Error("Admin access required.");
+      const ref=doc(db,"championships",titleId), er=doc(db,"events",m.eventId), mr=doc(db,"events",m.eventId,"matches",m.matchId);
+      const [ts,es,ms]=await Promise.all([tx.get(ref),tx.get(er),tx.get(mr)]);
+      if(!es.exists()||es.data().publicationStatus!=="published"||!ms.exists()||ms.data().completed!==true)throw Error("Result is no longer published or completed.");
+      const live=ms.data();
+      if(JSON.stringify([live.resultType,live.winnerIds,live.sides])!==JSON.stringify([m.resultType,m.winnerIds,m.sides]))throw Error("Result changed. Reopen the importer.");
+      const next=ts.exists()?normalize(titleId,ts.data()):emptyTitle(titleId,t.name);
+      if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
+      const side=(live.sides||[]).find(s=>s.memberIds?.length&&s.memberIds.length===live.winnerIds?.length&&s.memberIds.every(id=>live.winnerIds.includes(id)));
+      const winner=live.resultType==="win"?(side?.label||live.winnerLabel||""):live.resultType;
+      const entering=next.status==="Vacant"?"VACANT":next.champion;
+      const normName=x=>String(x||"").trim().toLowerCase();
+      const last=next.reigns.at(-1);
+      if(outcome!=="History Only"&&next.status==="Inactive")throw Error("Championship is inactive.");
+      if(outcome==="Successful Defense"){
+       if(live.resultType!=="win"||!winner||normName(winner)!==normName(next.champion)||!last||normName(last.name)!==normName(next.champion)||next.status!=="Active")throw Error("Winner must match the active champion and latest recorded reign. Check lineage first.");
+       last.defenses=num(last.defenses)+1;
+      }
+      if(["Title Changed","Vacant Title Won"].includes(outcome)){
+       if(live.resultType!=="win"||!side||!winner)throw Error("A winning side is required.");
+       if(outcome==="Vacant Title Won"&&next.status!=="Vacant")throw Error("Mark the title vacant first.");
+       if(outcome==="Title Changed"&&(next.status!=="Active"||!next.champion||normName(winner)===normName(next.champion)))throw Error("A different winner and active champion are required.");
+       next.reigns.push({id:uid(),name:winner,members:side.memberNames?.length>1?side.memberNames.join(", "):"",defenses:0,event:es.data().title||m.event,months:0,type:live.type||"",notes:"Imported event result. Months held must be maintained manually."});
+       next.champion=winner;next.members=next.reigns.at(-1).members;next.status="Active";
+      }
+      if(outcome==="Retained (no defense credit)"&&(next.status!=="Active"||!next.champion))throw Error("An active champion is required.");
+      const entry={id:uid(),sourceEventId:m.eventId,sourceMatchId:m.matchId,event:es.data().title||m.event,participants:(live.sides||[]).map(s=>s.label||s.memberNames?.join(" & ")||"").join(" vs "),entering,type:live.type||"",winner,outcome,notes};
+      next.matches.push(entry);
+      next.log.unshift({id:uid(),event:entry.event,type:outcome,people:entry.participants,description:"Imported title match: "+winner});
+      const payload={...next};delete payload.id;tx.set(ref,payload);
+     });
+     closeModal();await load();message("Title result imported successfully.");
+    }catch(e){alert("Import failed: "+e.message);}
+   });
+ }catch(e){message("Unable to load event results: "+e.message);}
+}
+
 function editLog(id){
  const t=copyCurrent();
  let e=t.log.find(x=>x.id===id);
@@ -900,6 +963,7 @@ document.addEventListener("click",e=>{
   if(a==="prestige")editPrestige();
   if(a==="reign")editReign();
   if(a==="match")editMatch();
+   if(a==="import")importEventResult();
   if(a==="log")editLog();
   if(a==="notes")editNotes();
   return;

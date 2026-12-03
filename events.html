@@ -262,6 +262,10 @@ button:disabled {opacity:.4;cursor:not-allowed}
       <input id="match-type" placeholder="Match Type">
       <input id="match-order" type="number" min="1"
         placeholder="Match Order (1 = Opener)">
+      <label>MPW Season <input id="match-season" type="number" min="1" value="3"></label>
+      <div id="booking-sides"></div>
+      <button id="add-side" class="purple-button" type="button">+ Add Side</button>
+      <button id="cancel-match-edit" class="purple-button" type="button" hidden>Cancel Edit</button>
       <button id="add-match-btn" class="gold-button"
         type="button">Add Match</button>
     </div>
@@ -327,6 +331,7 @@ function setAuthMessage(message) {
 }
 
 function closeEvent() {
+  resetBooking();
   eventViewVersion++;
   selectedEventId=null;
   selectedEventStatus=null;
@@ -390,6 +395,7 @@ function updateManagementControls() {
 }
 
 async function openEvent(eventId) {
+  resetBooking();
   const version=++eventViewVersion;
   selectedEventId=eventId;
   selectedEventStatus=null;
@@ -557,6 +563,16 @@ async function loadMatches(eventId) {
       type.textContent=match.type||"Standard Match";
       card.appendChild(type);
 
+      if(Array.isArray(match.sides)) {
+        const lineup=document.createElement("p");
+        lineup.textContent=match.sides.map(side=>side.label||side.memberNames?.join(" & ")||"Unknown side").join(" vs ");
+        card.appendChild(lineup);
+      }
+      if(match.completed) {
+        const result=document.createElement("p");
+        result.textContent=match.resultType==="win"?"Winner: "+(match.winnerLabel||"Recorded") : match.resultType==="draw"?"Draw":"No contest";
+        card.appendChild(result);
+      }
       if(isAdmin) {
         const controls=document.createElement("div");
         controls.className="controls";
@@ -571,40 +587,8 @@ async function loadMatches(eventId) {
         down.disabled=index===matches.length-1;
         controls.appendChild(down);
 
-        controls.appendChild(makeButton(
-          "Edit Match","gold-button",async()=>{
-            if(!isAdmin)return;
-            const name=prompt("Edit Match Name:",match.name||"");
-            if(name===null)return;
-            const type=prompt("Edit Match Type:",match.type||"");
-            if(type===null)return;
-            const orderInput=prompt(
-              "Match Order (1 = Opener):",
-              validOrder?String(order):""
-            );
-            if(orderInput===null)return;
-            const newOrder=Number(orderInput.trim());
-            if(!name.trim()||!type.trim()||
-              !orderInput.trim()||
-              !Number.isSafeInteger(newOrder)||
-              newOrder<1) {
-              alert("Enter a valid name, type, and order.");
-              return;
-            }
-            try {
-              await updateDoc(doc(db,"events",eventId,
-                "matches",matchDoc.id),{
-                name:name.trim(),
-                type:type.trim(),
-                order:newOrder
-              });
-              await loadMatches(eventId);
-            } catch(error) {
-              alert("Unable to update match: "+error.message);
-            }
-          }
-        ));
-
+        controls.appendChild(makeButton("Edit Match","gold-button",()=>editBooking(matchDoc.id,match)));
+        controls.appendChild(makeButton("Enter / Edit Result","gold-button",()=>editResult(eventId,matchDoc.id,match,card)));
         controls.appendChild(makeButton(
           "Delete Match","danger-button",async()=>{
             if(!isAdmin||!confirm("Delete this match?"))return;
@@ -834,34 +818,82 @@ el("publish-event-btn").onclick=
 el("unpublish-event-btn").onclick=
   ()=>changePublicationStatus("draft");
 
-// BOOK MATCH
-
+// BOOK MATCH AND RESULTS
+let bookingRoster=[], bookingTeams=[], editingMatch=null;
+const wrestlerName=w=>w.ringName||w.name||w.id;
+async function loadBookingRoster(){
+  const [r,t]=await Promise.all([getDocs(collection(db,"wrestlers")),getDocs(collection(db,"teams"))]);
+  bookingRoster=r.docs.map(d=>({...d.data(),id:d.id}));
+  bookingTeams=t.docs.map(d=>({...d.data(),id:d.id}));
+}
+function resetBooking(){
+  editingMatch=null;
+  el("booking-sides").replaceChildren();
+  for(const id of ["match-name","match-type","match-order"])el(id).value="";
+  el("match-season").value=3;
+  el("add-match-btn").textContent="Add Match";
+  el("cancel-match-edit").hidden=true;
+}
+function addSide(saved={}){
+  const box=document.createElement("fieldset");
+  box.style.margin="12px 0";
+  const title=document.createElement("legend");title.textContent="Match Side";box.append(title);
+  const team=document.createElement("select");
+  team.add(new Option("Individual / temporary team",""));
+  for(const t of bookingTeams)team.add(new Option(t.name,t.id));
+  if(saved.teamId&&!bookingTeams.some(t=>t.id===saved.teamId))team.add(new Option(saved.label||saved.teamId,saved.teamId));
+  team.value=saved.teamId||"";box.append(team);
+  const members=document.createElement("div");box.append(members);
+  function addMember(id=""){
+    const row=document.createElement("div");
+    const select=document.createElement("select");select.className="booking-member";
+    select.add(new Option("Select wrestler",""));
+    for(const w of [...bookingRoster].sort((a,b)=>wrestlerName(a).localeCompare(wrestlerName(b))))select.add(new Option(wrestlerName(w),w.id));
+    if(id&&!bookingRoster.some(w=>w.id===id))select.add(new Option(id,id));
+    select.value=id;row.append(select,makeButton("Remove wrestler","purple-button",()=>row.remove()));members.append(row);
+  }
+  const add=makeButton("+ Add Wrestler","purple-button",()=>addMember());box.append(add);
+  function setMembers(ids){members.replaceChildren();for(const id of ids.length?ids:[""])addMember(id);}
+  team.onchange=()=>{const t=bookingTeams.find(x=>x.id===team.value);setMembers(t?.memberIds||[]);};
+  setMembers(saved.memberIds||[]);
+  box.append(makeButton("Remove Side","danger-button",()=>box.remove()));
+  box.readSide=()=>{const memberIds=[...members.querySelectorAll("select")].map(x=>x.value);const t=bookingTeams.find(x=>x.id===team.value);const memberNames=memberIds.map(id=>wrestlerName(bookingRoster.find(w=>w.id===id)||{id}));if(team.value&&(!t||[...t.memberIds].sort().join()!==[...memberIds].sort().join()))throw Error("Established team members must match the roster. Select temporary team for a different lineup.");return {teamId:team.value||null,memberIds,memberNames,label:t?.name||memberNames.join(" & ")};};
+  el("booking-sides").append(box);
+}
+el("add-side").onclick=async()=>{if(!isAdmin)return;try{await loadBookingRoster();addSide();}catch(e){alert("Unable to load roster or teams: "+e.message);}};
+el("cancel-match-edit").onclick=resetBooking;
+async function editBooking(id,match){
+  const version=eventViewVersion;
+  try{await loadBookingRoster();if(version!==eventViewVersion||!isAdmin)return;resetBooking();editingMatch={id,match};el("match-name").value=match.name||"";el("match-type").value=match.type||"";el("match-order").value=match.order||1;el("match-season").value=match.season||3;for(const side of match.sides||[])addSide(side);el("add-match-btn").textContent="Save Match";el("cancel-match-edit").hidden=false;el("match-booking-section").scrollIntoView({behavior:"smooth"});}catch(e){alert(e.message);}
+}
 el("add-match-btn").onclick=async()=>{
   if(!isAdmin||!selectedEventId)return;
-  const name=el("match-name").value.trim();
-  const type=el("match-type").value.trim();
-  const orderInput=el("match-order").value.trim();
-  const order=Number(orderInput);
-
-  if(!name||!type||!orderInput||
-    !Number.isSafeInteger(order)||order<1) {
-    alert("Enter a valid name, type, and match order.");
-    return;
-  }
-  const eventId=selectedEventId;
-  try {
-    await addDoc(collection(db,"events",eventId,"matches"),{
-      name,type,order,createdAt:new Date().toISOString()
-    });
-    el("match-name").value="";
-    el("match-type").value="";
-    el("match-order").value="";
-    await loadMatches(eventId);
-    alert("Match added successfully!");
-  } catch(error) {
-    alert("Unable to add match: "+error.message);
-  }
+  const eventId=selectedEventId,version=eventViewVersion,button=el("add-match-btn");
+  try{
+    const name=el("match-name").value.trim(),type=el("match-type").value.trim(),order=Number(el("match-order").value),season=Number(el("match-season").value);
+    const sides=[...el("booking-sides").children].map(x=>x.readSide());
+    const participantIds=sides.flatMap(x=>x.memberIds);
+    if(!name||!type||!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(season)||season<1)throw Error("Enter a name, type, positive order and season.");
+    if(sides.length<2||sides.some(x=>!x.memberIds.length||x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Add at least two sides with distinct wrestlers.");
+    const payload={name,type,order,season,sides,participantIds};
+    button.disabled=true;
+    if(editingMatch){const old=editingMatch.match;const changed=JSON.stringify((old.sides||[]).map(x=>[x.teamId,x.memberIds]))!==JSON.stringify(sides.map(x=>[x.teamId,x.memberIds]));if(changed&&old.completed&&!confirm("Changing participants clears the recorded result. Continue?"))return;if(changed)Object.assign(payload,{completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:""});await updateDoc(doc(db,"events",eventId,"matches",editingMatch.id),payload);}
+    else await addDoc(collection(db,"events",eventId,"matches"),{...payload,completed:false,createdAt:new Date().toISOString()});
+    if(version===eventViewVersion){resetBooking();await loadMatches(eventId);}
+  }catch(e){alert("Unable to save match: "+e.message);}finally{button.disabled=false;}
 };
+function editResult(eventId,id,match,card){
+  if(!isAdmin||selectedEventId!==eventId)return;
+  if(!match.sides?.length){alert("Edit the match and add roster participants first.");return;}
+  card.querySelector(".result-editor")?.remove();
+  const panel=document.createElement("div");panel.className="result-editor";
+  const select=document.createElement("select");select.add(new Option("Not completed","pending"));select.add(new Option("Draw","draw"));select.add(new Option("No contest","noContest"));
+  match.sides.forEach((side,i)=>select.add(new Option("Winner: "+side.label,String(i))));
+  if(match.completed){const i=match.sides.findIndex(s=>s.memberIds.length===match.winnerIds?.length&&s.memberIds.every(x=>match.winnerIds.includes(x)));select.value=match.resultType==="win"&&i>=0?String(i):match.resultType||"pending";}
+  panel.append(select);
+  const save=makeButton("Save Result","gold-button",async()=>{if(!isAdmin||selectedEventId!==eventId)return;save.disabled=true;try{const v=select.value;const side=match.sides[Number(v)];const resultType=side?"win":v;await updateDoc(doc(db,"events",eventId,"matches",id),{completed:v!=="pending",resultType,winnerIds:side?.memberIds||[],winnerTeamIds:side?.teamId?[side.teamId]:[],winnerLabel:side?.label||""});await loadMatches(eventId);}catch(e){alert(e.message);}finally{save.disabled=false;}});
+  panel.append(save,makeButton("Cancel","purple-button",()=>panel.remove()));card.append(panel);
+}
 
 // CREATE EVENT
 

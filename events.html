@@ -819,12 +819,21 @@ el("unpublish-event-btn").onclick=
   ()=>changePublicationStatus("draft");
 
 // BOOK MATCH AND RESULTS
-let bookingRoster=[], bookingTeams=[], editingMatch=null;
+let bookingRoster=[], bookingTeams=[], editingMatch=null, bookingInjuries=[], injuryUnavailable=true;
+async function refreshBookingInjuries(){
+  try{const snap=await getDocs(query(collection(db,"extraInfo"),where("section","==","injuries")));bookingInjuries=snap.docs.map(d=>d.data()).filter(x=>x.kind==="entry"&&!x.deleted&&x.status!=="Cleared");injuryUnavailable=false;}
+  catch(e){console.error("Injury report unavailable",e);injuryUnavailable=true;}
+  for(const select of document.querySelectorAll(".booking-member"))select.refreshInjury?.();
+}
+function injuryLabel(id){const reports=bookingInjuries.filter(x=>x.wrestlerId===id);return reports.length?(reports.some(x=>x.status!=="Limited availability")?"OUT OF ACTION":"LIMITED AVAILABILITY"):"";}
+function injuryMessage(id){return bookingInjuries.filter(x=>x.wrestlerId===id).map(x=>`${x.status}: ${x.injury||"Injury reported"} — Expected return: ${x.expected||"Unknown"}`).join("; ");}
+
 const wrestlerName=w=>w.ringName||w.name||w.id;
 async function loadBookingRoster(){
   const [r,t]=await Promise.all([getDocs(collection(db,"wrestlers")),getDocs(collection(db,"teams"))]);
   bookingRoster=r.docs.map(d=>({...d.data(),id:d.id}));
   bookingTeams=t.docs.map(d=>({...d.data(),id:d.id}));
+  await refreshBookingInjuries();
 }
 function resetBooking(){
   editingMatch=null;
@@ -850,7 +859,11 @@ function addSide(saved={}){
     select.add(new Option("Select wrestler",""));
     for(const w of [...bookingRoster].sort((a,b)=>wrestlerName(a).localeCompare(wrestlerName(b))))select.add(new Option(wrestlerName(w),w.id));
     if(id&&!bookingRoster.some(w=>w.id===id))select.add(new Option(id,id));
-    select.value=id;row.append(select,makeButton("Remove wrestler","purple-button",()=>row.remove()));members.append(row);
+    select.value=id;
+    const warning=document.createElement("div");warning.setAttribute("role","status");warning.style.cssText="font-size:0.85rem;margin:4px 0 10px;font-weight:600";
+    select.refreshInjury=()=>{for(const option of select.options){const w=bookingRoster.find(x=>x.id===option.value);if(w)option.textContent=wrestlerName(w)+(injuryLabel(w.id)?" — "+injuryLabel(w.id):"");}warning.textContent=select.value?(injuryUnavailable?"Injury status unavailable":injuryMessage(select.value)):"";warning.style.color=injuryLabel(select.value)==="OUT OF ACTION"?"#ff9ba7":"#ffe0a0";};
+    select.onchange=select.refreshInjury;select.refreshInjury();
+    row.append(select,makeButton("Remove wrestler","purple-button",()=>row.remove()),warning);members.append(row);
   }
   const add=makeButton("+ Add Wrestler","purple-button",()=>addMember());box.append(add);
   function setMembers(ids){members.replaceChildren();for(const id of ids.length?ids:[""])addMember(id);}
@@ -877,6 +890,10 @@ el("add-match-btn").onclick=async()=>{
     if(sides.length<2||sides.some(x=>!x.memberIds.length||x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Add at least two sides with distinct wrestlers.");
     const payload={name,type,order,season,sides,participantIds};
     button.disabled=true;
+    await refreshBookingInjuries();
+    if(version!==eventViewVersion||!isAdmin)return;
+    const warnings=participantIds.filter(id=>injuryLabel(id)).map(id=>wrestlerName(bookingRoster.find(w=>w.id===id)||{id})+": "+injuryMessage(id));
+    if((injuryUnavailable||warnings.length)&&!confirm((injuryUnavailable?"Injury report could not be checked.":"Injury warning:\n"+warnings.join("\n"))+"\n\nContinue booking anyway?"))return;
     if(editingMatch){const old=editingMatch.match;const changed=JSON.stringify((old.sides||[]).map(x=>[x.teamId,x.memberIds]))!==JSON.stringify(sides.map(x=>[x.teamId,x.memberIds]));if(changed&&old.completed&&!confirm("Changing participants clears the recorded result. Continue?"))return;if(changed)Object.assign(payload,{completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:""});await updateDoc(doc(db,"events",eventId,"matches",editingMatch.id),payload);}
     else await addDoc(collection(db,"events",eventId,"matches"),{...payload,completed:false,createdAt:new Date().toISOString()});
     if(version===eventViewVersion){resetBooking();await loadMatches(eventId);}

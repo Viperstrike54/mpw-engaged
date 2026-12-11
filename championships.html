@@ -550,7 +550,7 @@ function section(t){
       <div>${esc(m.participants)}</div>
       <div class="small">
        Champion entering: ${esc(m.entering)}
-       • ${esc(m.type)}
+       • ${esc(m.format||"")} ${esc(m.type)}
       </div>
       <div class="gold">
        Winner: ${esc(m.winner)} • ${esc(m.outcome)}
@@ -821,6 +821,14 @@ function editMatch(id){
 }
 
 
+const titleKey=x=>String(x||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+function bookedFor(m,t){
+ if(m.stakes===undefined||m.stakes===null||m.stakes==="")return true; // legacy results require manual confirmation
+ if(m.stakes!=="Championship")return false;
+ if(m.championshipId)return m.championshipId===t.id;
+ const key=titleKey(m.stakesDetail);
+ return !!key&&[t.id,t.name,...(t.id==="mpw"?["MPW World Championship","World Championship"]:[])].some(x=>titleKey(x)===key);
+}
 async function importEventResult(){
  if(!admin)return;
  const titleId=selected;
@@ -834,11 +842,11 @@ async function importEventResult(){
   }));
   if(!admin||selected!==titleId)return;
   const t=current();
-  const candidates=groups.flat().filter(m=>m.completed===true&&(targetPromotion!=="MPW"||m.countsTowardMPW!==false)&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.order)-Number(b.order));
+  const candidates=groups.flat().filter(m=>m.completed===true&&bookedFor(m,t)&&(targetPromotion!=="MPW"||m.countsTowardMPW!==false)&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.order)-Number(b.order));
   message("Published results loaded. Select the championship match to import.");
   if(!candidates.length){alert("No unimported completed results found.");return;}
   openModal("Import Event Result — "+t.name,
-   `<p>Choose a title match explicitly. Import in chronological order. Do not import matches already entered manually.</p><label>Completed match</label><select id="fSource">${candidates.map((m,i)=>`<option value="${i}">${esc(m.date)} — ${esc(m.event)} — ${esc(m.name)} — ${esc(m.winnerLabel||m.resultType)}</option>`).join("")}</select>`+
+   `<p>Only matching championship bookings and legacy matches without stakes are shown. Verify legacy matches manually. Import in chronological order. Do not import matches already entered manually.</p><label>Completed match</label><select id="fSource">${candidates.map((m,i)=>`<option value="${i}">${esc(m.date)} — ${esc(m.event)} — ${esc(m.name)} — ${esc(m.winnerLabel||m.resultType)}${m.stakes?"":" — LEGACY: verify title"}</option>`).join("")}</select>`+
    choice("Championship outcome","fOutcome",["Choose outcome","Successful Defense","Retained (no defense credit)","Title Changed","Vacant Title Won","History Only"],"Choose outcome")+
    field("Notes (optional)","fNotes"),async()=>{
     const m=candidates[Number(val("fSource"))], outcome=val("fOutcome"), notes=val("fNotes");
@@ -851,10 +859,12 @@ async function importEventResult(){
       const [ts,es,ms]=await Promise.all([tx.get(ref),tx.get(er),tx.get(mr)]);
       if(!es.exists()||es.data().publicationStatus!=="published"||!ms.exists()||ms.data().completed!==true)throw Error("Result is no longer published or completed.");
       const live=ms.data();
+       if((live.sides||[]).some(s=>(s.memberIds||[]).includes("__mystery__")))throw Error("Reveal mystery competitors first.");
       if(JSON.stringify([live.resultType,live.winnerIds,live.sides])!==JSON.stringify([m.resultType,m.winnerIds,m.sides]))throw Error("Result changed. Reopen the importer.");
       const next=ts.exists()?normalize(titleId,ts.data()):{...emptyTitle(titleId,t.name),promotion:targetPromotion};
        if(titlePromotion(next)!==targetPromotion||eventPromotion(es.data())!==targetPromotion||(targetPromotion==="MPW"&&live.countsTowardMPW===false))throw Error("Event and championship promotions must match.");
-      if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
+      if(!bookedFor(live,next))throw Error("Match is not booked for this championship.");
+       if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
       const side=(live.sides||[]).find(s=>s.memberIds?.length&&s.memberIds.length===live.winnerIds?.length&&s.memberIds.every(id=>live.winnerIds.includes(id)));
       const winner=live.resultType==="win"?(side?.label||live.winnerLabel||""):live.resultType;
       const entering=next.status==="Vacant"?"VACANT":next.champion;
@@ -873,7 +883,7 @@ async function importEventResult(){
        next.champion=winner;next.members=next.reigns.at(-1).members;next.status="Active";
       }
       if(outcome==="Retained (no defense credit)"&&(next.status!=="Active"||!next.champion))throw Error("An active champion is required.");
-      const entry={id:uid(),sourceEventId:m.eventId,sourceMatchId:m.matchId,event:es.data().title||m.event,participants:(live.sides||[]).map(s=>s.label||s.memberNames?.join(" & ")||"").join(" vs "),entering,type:live.type||"",winner,outcome,notes};
+      const entry={id:uid(),sourceEventId:m.eventId,sourceMatchId:m.matchId,sourceResultType:live.resultType,sourceWinnerIds:live.winnerIds||[],format:live.format||"",event:es.data().title||m.event,participants:(live.sides||[]).map(s=>s.label||s.memberNames?.join(" & ")||"").join(" vs "),entering,type:live.type||"",winner,outcome,notes};
       next.matches.push(entry);
       next.log.unshift({id:uid(),event:entry.event,type:outcome,people:entry.participants,description:"Imported title match: "+winner});
       const payload={...next};delete payload.id;tx.set(ref,payload);

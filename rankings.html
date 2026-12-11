@@ -23,7 +23,7 @@ const norm=s=>String(s||'').trim().toLowerCase();
 const nameOf=w=>String(w.ringName||w.name||w.wrestlerName||'Unnamed').trim();
 const flag=v=>v===true||v==='true';
 const getSeason=m=>Number(String(m.season??m.seasonNumber??m.mpwSeason??'').match(/[1-9]\d*/)?.[0])||null;
-const confirmed=m=>m.completed===true||norm(m.status)==='completed'||m.resultConfirmed===true;
+const confirmed=m=>typeof m.completed==='boolean'?m.completed:norm(m.status)==='completed'||m.resultConfirmed===true;
 const ids=v=>Array.isArray(v)?v.map(x=>typeof x==='string'?x:x?.wrestlerId||x?.id||x?.name).filter(Boolean):[];
 function calculate(){
  const rows=new Map([...wrestlers.map(w=>({...w,kind:'wrestler'})),...teams.filter(t=>['tag','trios'].includes(t.type)).map(t=>({...t,kind:t.type}))].map(w=>[w.kind+':'+w.id,{...w,wins:0,losses:0,draws:0}]));
@@ -34,23 +34,28 @@ function calculate(){
   if(m.countsTowardMPW===false||!confirmed(m)||!getSeason(m)||(season!=='all'&&getSeason(m)!==Number(season)))continue;
   const outcome=norm(m.resultType||'win');if(!['win','draw'].includes(outcome))continue;
   const sides=Array.isArray(m.sides)?m.sides:[];
-  const ps=[...new Set(ids(m.participantIds||m.wrestlerIds||m.participants||sides.flatMap(s=>ids(s.memberIds))).map(resolve))];
+  const sideMembers=sides.flatMap(s=>ids(s.memberIds));
+  if(sideMembers.includes('__mystery__'))continue;
+  const ps=[...new Set((sideMembers.length?sideMembers:ids(m.participantIds||m.wrestlerIds||m.participants)).map(resolve))];
+  if(ps.includes('__mystery__'))continue;
+  const solo=sides.length?sides.every(s=>ids(s.memberIds).length===1):/^(1v1|triple threat|fatal 4-way|[568]-way|(?:10|20|30) entrants)$/i.test(m.format||'');
+  if(division==='singles'&&!solo)continue;
   const ws=[...new Set([...ids(m.winnerIds||m.winners),...(m.winnerId?[m.winnerId]:[])].map(resolve))];
   if(ps.length<2||(outcome==='win'&&(!ws.length||ws.some(w=>!ps.includes(w)))))continue;
   counted++;
   const credit=(row,won)=>{if(!row)return;if(outcome==='draw')row.draws++;else if(won)row.wins++;else row.losses++;};
   for(const id of ps)credit(rows.get('wrestler:'+id),ws.includes(id));
   const seen=new Set();
-  for(const side of sides){if(!side.teamId||seen.has(side.teamId))continue;const t=teams.find(t=>t.id===side.teamId);if(!t)continue;const members=ids(side.memberIds).map(resolve);if(!members.length||members.some(id=>!ps.includes(id)))continue;seen.add(t.id);credit(rows.get(t.type+':'+t.id),members.every(id=>ws.includes(id)));}
+  for(const side of sides){if(!side.teamId||seen.has(side.teamId))continue;const t=teams.find(t=>t.id===side.teamId);if(!t)continue;const members=ids(side.memberIds).map(resolve);if(members.length!==(t.type==='tag'?2:t.type==='trios'?3:0)||members.some(id=>!ps.includes(id)))continue;seen.add(t.id);credit(rows.get(t.type+':'+t.id),members.every(id=>ws.includes(id)));}
  }
  return {rows:[...rows.values()],counted};
 }
 function render(){
  $('heading').textContent=season==='all'?'All-Time MPW Rankings':`Season ${season} Rankings`;
- $('description').textContent='Confirmed results from published MPW events.';
+ $('description').textContent=division==='singles'?'Individual matches only (including multi-person free-for-alls).':division==='overall'?'Individual records across all match formats.': 'Confirmed results from published MPW events.';
  document.querySelectorAll('[data-season],[data-division]').forEach(b=>{const active=b.dataset.season===season||b.dataset.division===division;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
  const {rows,counted}=calculate();
- const all=rows.filter(w=>{if(!(w.wins+w.losses+w.draws))return false;if(division==='overall')return true;if(['tag','trios'].includes(division))return w.kind===division;if(w.kind!=='wrestler')return false;const type=norm(w.division||w.category);if(division==='heavyweight')return flag(w.isHeavyweight)||type==='heavyweight';if(division==='women')return flag(w.isWomensDivision)||['women','womens',"women's"].includes(type);return division==='singles';}).sort((a,b)=>b.wins-a.wins||a.losses-b.losses||nameOf(a).localeCompare(nameOf(b)));
+ const all=rows.filter(w=>{if(!(w.wins+w.losses+w.draws))return false;if(division==='overall'||division==='singles')return w.kind==='wrestler';if(['tag','trios'].includes(division))return w.kind===division;if(w.kind!=='wrestler')return false;const types=[w.division,w.category,...(Array.isArray(w.divisions)?w.divisions:[])].flatMap(v=>Array.isArray(v)?v:String(v||'').split(/[,;|\n]+/)).map(norm);if(division==='heavyweight')return flag(w.isHeavyweight)||types.includes('heavyweight');if(division==='women')return flag(w.isWomensDivision)||types.some(t=>['women','womens',"women's",'women’s'].includes(t));return division==='singles';}).sort((a,b)=>b.wins-a.wins||a.losses-b.losses||nameOf(a).localeCompare(nameOf(b)));
  let previous='',rank=0;all.forEach((w,i)=>{const key=`${w.wins}|${w.losses}`;if(key!==previous){rank=i+1;previous=key}w.rank=rank});
  const filtered=all.filter(w=>norm(nameOf(w)).includes(norm($('search').value)));
  $('count').textContent=`${filtered.length} ranked entries · ${counted} counted matches`;

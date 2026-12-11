@@ -141,7 +141,7 @@ button:disabled {opacity:.4;cursor:not-allowed}
     margin:4px 0;
   }
 }
-</style>
+select{background:#261b33;color:var(--text);border:1px solid #70567f;border-radius:7px;padding:10px;max-width:100%;margin:5px 0} .v2panel,.result-editor{background:#21172b;border:1px solid #594269;border-radius:12px;padding:14px;margin:12px 0}.v2panel label{display:block;color:var(--gold)}.v2panel select,.v2panel input{width:100%}#booking-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}#booking-sides fieldset{min-width:0;border:1px solid #594269;border-radius:10px;background:#21172b;padding:12px}#booking-sides select{width:100%}.portrait{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#372047}.lineup-grid{display:flex;flex-wrap:wrap;gap:12px}.lineup-side{flex:1;min-width:125px;background:#251b30;padding:10px;border-radius:8px;text-align:center}.lineup-side p{margin:5px}.result-winners{display:flex;flex-wrap:wrap;gap:8px}.result-winners button.selected{background:var(--gold);color:#17101b}.entry-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.entry-row select{flex:1}.entry-row input{width:70px}</style>
 </head>
 <body>
 <header>
@@ -260,12 +260,12 @@ button:disabled {opacity:.4;cursor:not-allowed}
     <div id="match-booking-section" hidden>
       <h3>Book a Match</h3>
       <input id="match-name" placeholder="Match Name">
-      <input id="match-type" placeholder="Match Type">
+      <div class="v2panel"><label>Number of competitors <select id="match-count"></select></label><label>Match format <select id="match-format"></select></label><label>Match type <select id="match-type"></select></label><input id="custom-type" placeholder="Custom match type" hidden><label>Match stakes <select id="match-stakes"><option>Non-title</option><option>Championship</option><option>#1 Contender</option><option>Cash In Briefcase</option><option>Tournament</option><option>Custom Stakes</option></select></label><input id="stakes-detail" placeholder="Championship or stakes details"><div id="rumble-settings" hidden><label>Entry order <select id="rumble-mode"><option value="random">Completely random</option><option value="tail">Fixed 1–19, random 20–30</option><option value="middle">Fixed 1–19 and 30</option><option value="fixed">Fully predetermined</option><option value="custom">Custom locks</option></select></label></div></div>
       <input id="match-order" type="number" min="1"
         placeholder="Match Order (1 = Opener)">
       <label id="season-label">MPW Season <input id="match-season" type="number" min="1" value="3"></label>
       <div id="booking-sides"></div>
-      <button id="add-side" class="purple-button" type="button">+ Add Side</button>
+      <button hidden id="add-side" class="purple-button" type="button">+ Add Side</button>
       <button id="cancel-match-edit" class="purple-button" type="button" hidden>Cancel Edit</button>
       <button id="add-match-btn" class="gold-button"
         type="button">Add Match</button>
@@ -429,6 +429,7 @@ async function openEvent(eventId) {
     selectedEventStatus=event.publicationStatus;
     renderEventDetails();
     await loadMatches(eventId);
+    if(isAdmin)await startBooking();
 
     if(version===eventViewVersion) {
       el("event-details").scrollIntoView({
@@ -539,6 +540,8 @@ async function loadMatches(eventId) {
        selectedEventId!==eventId)return;
 
     const matches=sortMatches(snapshot.docs);
+    try{await loadBookingRoster();}catch(e){console.warn(e);}
+    if(version!==eventViewVersion||selectedEventId!==eventId)return;
     list.textContent="";
     if(!matches.length) {
       list.textContent="No matches added yet.";
@@ -573,9 +576,7 @@ async function loadMatches(eventId) {
       card.appendChild(type);
 
       if(Array.isArray(match.sides)) {
-        const lineup=document.createElement("p");
-        lineup.textContent=match.sides.map(side=>side.label||side.memberNames?.join(" & ")||"Unknown side").join(" vs ");
-        card.appendChild(lineup);
+        const lineup=document.createElement("div");lineup.className="lineup-grid";for(const side of match.sides){const block=document.createElement("div");block.className="lineup-side";for(const id of side.memberIds||[])block.append(portrait(id));const label=document.createElement("p");label.textContent=side.label||side.memberNames?.join(" & ")||"Unknown side";block.append(label);if(side.managerNames?.length){const m=document.createElement("small");m.textContent="w/ "+side.managerNames.join(", ");block.append(m);}lineup.append(block);}card.append(lineup);if(match.stakes&&match.stakes!=="Non-title"){const stakes=document.createElement("p");stakes.className="status";stakes.textContent=match.stakes+" "+(match.stakesDetail||"");card.append(stakes);}
       }
       if(match.completed) {
         const result=document.createElement("p");
@@ -846,83 +847,32 @@ async function loadBookingRoster(){
   bookingTeams=t.docs.map(d=>({...d.data(),id:d.id}));
   await refreshBookingInjuries();
 }
-function resetBooking(){
-  editingMatch=null;
-  el("booking-sides").replaceChildren();
-  for(const id of ["match-name","match-type","match-order"])el(id).value="";
-  el("match-season").value=3;
-  el("add-match-btn").textContent="Add Match";
-  el("cancel-match-edit").hidden=true;
-}
-function addSide(saved={}){
-  const box=document.createElement("fieldset");
-  box.style.margin="12px 0";
-  const title=document.createElement("legend");title.textContent="Match Side";box.append(title);
-  const team=document.createElement("select");
-  team.add(new Option("Individual / temporary team",""));
-  for(const t of bookingTeams)team.add(new Option(t.name,t.id));
-  if(saved.teamId&&!bookingTeams.some(t=>t.id===saved.teamId))team.add(new Option(saved.label||saved.teamId,saved.teamId));
-  team.value=saved.teamId||"";box.append(team);
-  const members=document.createElement("div");box.append(members);
-  function addMember(id=""){
-    const row=document.createElement("div");
-    const select=document.createElement("select");select.className="booking-member";
-    select.add(new Option("Select wrestler",""));
-    for(const w of [...bookingRoster].sort((a,b)=>wrestlerName(a).localeCompare(wrestlerName(b))))select.add(new Option(wrestlerName(w),w.id));
-    if(id&&!bookingRoster.some(w=>w.id===id))select.add(new Option(id,id));
-    select.value=id;
-    const warning=document.createElement("div");warning.setAttribute("role","status");warning.style.cssText="font-size:0.85rem;margin:4px 0 10px;font-weight:600";
-    select.refreshInjury=()=>{for(const option of select.options){const w=bookingRoster.find(x=>x.id===option.value);if(w)option.textContent=wrestlerName(w)+(injuryLabel(w.id)?" — "+injuryLabel(w.id):"");}warning.textContent=select.value?(injuryUnavailable?"Injury status unavailable":injuryMessage(select.value)):"";warning.style.color=injuryLabel(select.value)==="OUT OF ACTION"?"#ff9ba7":"#ffe0a0";};
-    select.onchange=select.refreshInjury;select.refreshInjury();
-    row.append(select,makeButton("Remove wrestler","purple-button",()=>row.remove()),warning);members.append(row);
-  }
-  const add=makeButton("+ Add Wrestler","purple-button",()=>addMember());box.append(add);
-  function setMembers(ids){members.replaceChildren();for(const id of ids.length?ids:[""])addMember(id);}
-  team.onchange=()=>{const t=bookingTeams.find(x=>x.id===team.value);setMembers(t?.memberIds||[]);};
-  setMembers(saved.memberIds||[]);
-  box.append(makeButton("Remove Side","danger-button",()=>box.remove()));
-  box.readSide=()=>{const memberIds=[...members.querySelectorAll("select")].map(x=>x.value);const t=bookingTeams.find(x=>x.id===team.value);const memberNames=memberIds.map(id=>wrestlerName(bookingRoster.find(w=>w.id===id)||{id}));if(team.value&&(!t||[...t.memberIds].sort().join()!==[...memberIds].sort().join()))throw Error("Established team members must match the roster. Select temporary team for a different lineup.");return {teamId:team.value||null,memberIds,memberNames,label:t?.name||memberNames.join(" & ")};};
-  el("booking-sides").append(box);
-}
-el("add-side").onclick=async()=>{if(!isAdmin)return;try{await loadBookingRoster();addSide();}catch(e){alert("Unable to load roster or teams: "+e.message);}};
-el("cancel-match-edit").onclick=resetBooking;
-async function editBooking(id,match){
-  const version=eventViewVersion;
-  try{await loadBookingRoster();if(version!==eventViewVersion||!isAdmin)return;resetBooking();editingMatch={id,match};el("match-name").value=match.name||"";el("match-type").value=match.type||"";el("match-order").value=match.order||1;el("match-season").value=match.season||3;for(const side of match.sides||[])addSide(side);el("add-match-btn").textContent="Save Match";el("cancel-match-edit").hidden=false;el("match-booking-section").scrollIntoView({behavior:"smooth"});}catch(e){alert(e.message);}
-}
-el("add-match-btn").onclick=async()=>{
-  if(!isAdmin||!selectedEventId)return;
-  const eventId=selectedEventId,version=eventViewVersion,button=el("add-match-btn");
-  try{
-    const name=el("match-name").value.trim(),type=el("match-type").value.trim(),order=Number(el("match-order").value),season=isHFE(selectedEventData)?null:Number(el("match-season").value);
-    const sides=[...el("booking-sides").children].map(x=>x.readSide());
-    const participantIds=sides.flatMap(x=>x.memberIds);
-    if(!name||!type||!Number.isSafeInteger(order)||order<1||(!isHFE(selectedEventData)&&(!Number.isSafeInteger(season)||season<1)))throw Error("Enter a name, type, positive order and season.");
-    if(sides.length<2||sides.some(x=>!x.memberIds.length||x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Add at least two sides with distinct wrestlers.");
-    const payload={name,type,order,season,sides,participantIds,countsTowardMPW:!isHFE(selectedEventData)};
-    button.disabled=true;
-    await refreshBookingInjuries();
-    if(version!==eventViewVersion||!isAdmin)return;
-    const warnings=participantIds.filter(id=>injuryLabel(id)).map(id=>wrestlerName(bookingRoster.find(w=>w.id===id)||{id})+": "+injuryMessage(id));
-    if((injuryUnavailable||warnings.length)&&!confirm((injuryUnavailable?"Injury report could not be checked.":"Injury warning:\n"+warnings.join("\n"))+"\n\nContinue booking anyway?"))return;
-    if(editingMatch){const old=editingMatch.match;const changed=JSON.stringify((old.sides||[]).map(x=>[x.teamId,x.memberIds]))!==JSON.stringify(sides.map(x=>[x.teamId,x.memberIds]));if(changed&&old.completed&&!confirm("Changing participants clears the recorded result. Continue?"))return;if(changed)Object.assign(payload,{completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:""});await updateDoc(doc(db,"events",eventId,"matches",editingMatch.id),payload);}
-    else await addDoc(collection(db,"events",eventId,"matches"),{...payload,completed:false,createdAt:new Date().toISOString()});
-    if(version===eventViewVersion){resetBooking();await loadMatches(eventId);}
-  }catch(e){alert("Unable to save match: "+e.message);}finally{button.disabled=false;}
-};
-function editResult(eventId,id,match,card){
-  if(!isAdmin||selectedEventId!==eventId)return;
-  if(!match.sides?.length){alert("Edit the match and add roster participants first.");return;}
-  card.querySelector(".result-editor")?.remove();
-  const panel=document.createElement("div");panel.className="result-editor";
-  const select=document.createElement("select");select.add(new Option("Not completed","pending"));select.add(new Option("Draw","draw"));select.add(new Option("No contest","noContest"));
-  match.sides.forEach((side,i)=>select.add(new Option("Winner: "+side.label,String(i))));
-  if(match.completed){const i=match.sides.findIndex(s=>s.memberIds.length===match.winnerIds?.length&&s.memberIds.every(x=>match.winnerIds.includes(x)));select.value=match.resultType==="win"&&i>=0?String(i):match.resultType||"pending";}
-  panel.append(select);
-  const save=makeButton("Save Result","gold-button",async()=>{if(!isAdmin||selectedEventId!==eventId)return;save.disabled=true;try{const v=select.value;const side=match.sides[Number(v)];const resultType=side?"win":v;await updateDoc(doc(db,"events",eventId,"matches",id),{completed:v!=="pending",resultType,winnerIds:side?.memberIds||[],winnerTeamIds:side?.teamId?[side.teamId]:[],winnerLabel:side?.label||""});await loadMatches(eventId);}catch(e){alert(e.message);}finally{save.disabled=false;}});
-  panel.append(save,makeButton("Cancel","purple-button",()=>panel.remove()));card.append(panel);
-}
-
+const MYSTERY="__mystery__";
+const formats={2:["1v1"],3:["Triple Threat","1v2"],4:["Fatal 4-Way","2v2","1v3"],5:["5-Way","2v3"],6:["6-Way","3v3","2v2v2"],7:["Custom"],8:["8-Way","4v4","2v2v2v2"],10:["10 Entrants"],20:["20 Entrants"],30:["30 Entrants"]};
+const singles=["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Submission","Last Man Standing (WWE)","No Holds Barred","Iron Man","Casket","Ambulance","I Quit","Inferno","Dumpster","3 Stages of Hell","Underground","Bloodline Rules","Backstage Brawl","Scrapyard Brawl","Special Guest Referee"];
+const types={"1v1":singles,"Triple Threat":["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Backstage Brawl"],"Fatal 4-Way":["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Battle Royal","Backstage Brawl"],"5-Way":["Normal","Extreme Rules","Hell in a Cell","Tables","Ladder","TLC","Battle Royal"],"6-Way":["Normal","Hell in a Cell","Ladder","Elimination Chamber","Battle Royal","Cash In","Backstage Brawl"],"8-Way":["Normal","Ladder","Battle Royal","Cash In","Backstage Brawl"],"2v2":["Normal Tag","Mixed Tag","Tornado Tag","Extreme Rules","Hell in a Cell","Steel Cage","Tables","Ladder","TLC"],"3v3":["Normal Tag","Tornado Tag","Hell in a Cell","Tables","Ladder","TLC","WarGames","Team Slayer"],"4v4":["Normal Tag","Ladder","WarGames","Team Slayer"],"2v2v2":["Tornado Tag","Hell in a Cell","Tables","Ladder","TLC"],"2v2v2v2":["Tornado Tag","Ladder"],"1v2":["Handicap","Tornado Handicap"],"1v3":["Handicap"],"2v3":["Handicap"],"10 Entrants":["Royal Rumble","Battle Royal","Lee Lover Classic"],"20 Entrants":["Royal Rumble"],"30 Entrants":["Royal Rumble","Last Man Standing"]};
+function opts(select,values,value){select.replaceChildren(...values.map(x=>new Option(x,x)));if(values.includes(value))select.value=value;}
+function sizes(){const f=el("match-format").value;return /^\d+(v\d+)+$/.test(f)?f.split("v").map(Number):Array(Number(el("match-count").value)||2).fill(1);}
+function isRumble(){return ["Royal Rumble","Last Man Standing"].includes(el("match-type").value)&&Number(el("match-count").value)>=10;}
+function locks(){const mode=el("rumble-mode").value;return [...el("booking-sides").children].map((b,i)=>mode==="fixed"||mode==="tail"&&i<19||mode==="middle"&&(i<19||i===29)||mode==="custom"&&b.querySelector(".entry-lock")?.checked);}
+function updateLocks(){el("rumble-settings").hidden=!isRumble();for(const [i,b] of [...el("booking-sides").children].entries()){const l=b.querySelector(".entry-lock");if(l){l.parentElement.hidden=!isRumble();l.checked=locks()[i];l.disabled=el("rumble-mode").value!=="custom";}}}
+function updateTypes(value){const f=el("match-format").value;const list=[...(types[f]||[]),...(!f.includes("v")&&Number(el("match-count").value)>=4?["Gauntlet","Gauntlet Turmoil","Gauntlet Eliminator"]:[]),"Custom Match"];opts(el("match-type"),list,list.includes(value)?value:undefined);el("custom-type").hidden=el("match-type").value!=="Custom Match";updateLocks();}
+function setupSides(){el("booking-sides").replaceChildren();for(const n of sizes())addSide({},n);updateLocks();}
+function resetBooking(){editingMatch=null;el("booking-sides").replaceChildren();for(const id of ["match-name","match-order","custom-type","stakes-detail"])el(id).value="";el("match-season").value=3;el("match-stakes").value="Non-title";el("rumble-mode").value="random";opts(el("match-count"),Object.keys(formats),"2");opts(el("match-format"),formats[2]);updateTypes();el("add-match-btn").textContent="Add Match";el("cancel-match-edit").hidden=true;}
+function rosterSelect(id="",mystery=false){const select=document.createElement("select");select.add(new Option("Select wrestler",""));if(mystery)select.add(new Option("Mystery Opponent",MYSTERY));for(const w of [...bookingRoster].sort((a,b)=>wrestlerName(a).localeCompare(wrestlerName(b))))select.add(new Option(wrestlerName(w),w.id));if(id&&![...select.options].some(o=>o.value===id))select.add(new Option(id,id));select.value=id;return select;}
+function nameOf(id){return id===MYSTERY?"Mystery Opponent":wrestlerName(bookingRoster.find(w=>w.id===id)||{id});}
+function portrait(id){const w=bookingRoster.find(x=>x.id===id);const img=document.createElement("img");img.className="portrait";img.alt=nameOf(id);if(w?.imageUrl){img.src=w.imageUrl;return img;}const p=document.createElement("span");p.textContent=id===MYSTERY?"?":"♟";p.style.fontSize="32px";return p;}
+function addSide(saved={},size=1){const box=document.createElement("fieldset"),legend=document.createElement("legend");legend.textContent="Side "+(el("booking-sides").children.length+1);box.append(legend);const team=document.createElement("select");team.add(new Option("Individual / temporary team",""));for(const t of bookingTeams.filter(t=>t.memberIds?.length===size))team.add(new Option(t.name,t.id));if(saved.teamId&&!bookingTeams.some(t=>t.id===saved.teamId))team.add(new Option(saved.label||saved.teamId,saved.teamId));team.value=saved.teamId||"";if(size>1)box.append(team);const members=document.createElement("div");box.append(members);
+function setMembers(ids){members.replaceChildren();for(let i=0;i<size;i++){const row=document.createElement("div"),sel=rosterSelect(ids[i]||"",true),pic=document.createElement("div"),warning=document.createElement("small");sel.className="booking-member";sel.refreshInjury=()=>{pic.replaceChildren(portrait(sel.value));warning.textContent=injuryMessage(sel.value);};sel.onchange=()=>{team.value="";sel.refreshInjury();};sel.refreshInjury();row.append(pic,sel,warning);members.append(row);}}
+team.onchange=()=>setMembers(bookingTeams.find(t=>t.id===team.value)?.memberIds||[]);setMembers(saved.memberIds||[]);
+const mgr=document.createElement("div");function manager(id=""){const row=document.createElement("div"),sel=rosterSelect(id);row.append(sel,makeButton("Remove manager","purple-button",()=>row.remove()));mgr.append(row);}for(const id of saved.managerIds||[])manager(id);box.append(mgr,makeButton("+ Manager","purple-button",()=>manager()));const lock=document.createElement("input");lock.type="checkbox";lock.className="entry-lock";const label=document.createElement("label");label.append(lock," Fixed entry position");label.hidden=true;box.append(label);
+box.readSide=()=>{const memberIds=[...members.querySelectorAll("select")].map(x=>x.value),t=bookingTeams.find(x=>x.id===team.value),managerIds=[...mgr.querySelectorAll("select")].map(x=>x.value).filter(Boolean);if(team.value&&(!t||JSON.stringify([...t.memberIds].sort())!==JSON.stringify([...memberIds].sort())))throw Error("Established team members must match roster.");return {teamId:team.value||null,memberIds,memberNames:memberIds.map(nameOf),label:t?.name||memberIds.map(nameOf).join(" & "),managerIds,managerNames:managerIds.map(nameOf)};};el("booking-sides").append(box);}
+async function startBooking(){const version=eventViewVersion;await loadBookingRoster();if(version===eventViewVersion&&isAdmin&&!el("booking-sides").children.length)setupSides();}
+el("match-count").onchange=()=>{opts(el("match-format"),formats[el("match-count").value]);updateTypes();setupSides();};el("match-format").onchange=()=>{updateTypes();setupSides();};el("match-type").onchange=()=>{el("custom-type").hidden=el("match-type").value!=="Custom Match";if(el("match-type").value==="Cash In")el("match-stakes").value="Cash In Briefcase";updateLocks();};el("rumble-mode").onchange=updateLocks;el("cancel-match-edit").onclick=()=>{resetBooking();setupSides();};
+async function editBooking(id,match){const version=eventViewVersion;try{await loadBookingRoster();if(version!==eventViewVersion||!isAdmin)return;resetBooking();editingMatch={id,match};const count=String(match.sides?.reduce((n,s)=>n+s.memberIds.length,0)||2);if(!formats[count])el("match-count").add(new Option(count,count));el("match-count").value=count;const shape=match.sides?.map(s=>s.memberIds.length).join("v");const f=match.format||((formats[count]||[]).includes(shape)?shape:(formats[count]||[])[0])||"Custom";opts(el("match-format"),[...new Set([...(formats[count]||[]),f])],f);updateTypes(match.type);if(el("match-type").value!==match.type){el("match-type").value="Custom Match";el("custom-type").hidden=false;el("custom-type").value=match.type||"Normal";}el("match-name").value=match.name||"";el("match-order").value=match.order||1;el("match-season").value=match.season||3;el("match-stakes").value=match.stakes||"Non-title";el("stakes-detail").value=match.stakesDetail||"";for(const side of match.sides||[])addSide(side,side.memberIds.length);el("rumble-mode").value="custom";[...el("booking-sides").children].forEach((b,i)=>b.querySelector(".entry-lock").checked=!!match.entryLocks?.[i]);updateLocks();el("add-match-btn").textContent="Save Match";el("cancel-match-edit").hidden=false;el("match-booking-section").scrollIntoView({behavior:"smooth"});}catch(e){alert(e.message);}}
+el("add-match-btn").onclick=async()=>{if(!isAdmin||!selectedEventId)return;const eventId=selectedEventId,version=eventViewVersion,button=el("add-match-btn"),edit=editingMatch;button.disabled=true;try{const type=el("match-type").value==="Custom Match"?el("custom-type").value.trim():el("match-type").value,format=el("match-format").value,name=el("match-name").value.trim()||`${format} ${type}`,season=isHFE(selectedEventData)?null:Number(el("match-season").value),sides=[...el("booking-sides").children].map(x=>x.readSide()),participantIds=sides.flatMap(x=>x.memberIds).filter(x=>x!==MYSTERY),managerIds=sides.flatMap(x=>x.managerIds);let order=Number(el("match-order").value);if(!order){const snap=await getDocs(collection(db,"events",eventId,"matches"));order=Math.max(0,...snap.docs.map(d=>Number(d.data().order)||0))+1;}if(!type||!Number.isSafeInteger(order)||order<1||(!isHFE(selectedEventData)&&(!Number.isSafeInteger(season)||season<1)))throw Error("Enter valid match type, order and season.");if(sides.length<2||sides.some(x=>x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Select distinct competitors or mystery slots.");if(managerIds.some(id=>participantIds.includes(id))||new Set(managerIds).size!==managerIds.length)throw Error("Managers must be distinct and cannot compete in this match.");const stakes=el("match-stakes").value,stakesDetail=el("stakes-detail").value.trim();if(stakes==="Championship"&&!stakesDetail)throw Error("Enter championship name.");const payload={name,type,format,order,season,sides,participantIds,stakes,stakesDetail,entryLocks:isRumble()?locks():[],countsTowardMPW:!isHFE(selectedEventData)};await refreshBookingInjuries();if(version!==eventViewVersion||!isAdmin)return;const warnings=participantIds.filter(id=>injuryLabel(id)).map(id=>nameOf(id)+": "+injuryMessage(id));if((injuryUnavailable||warnings.length)&&!confirm((injuryUnavailable?"Injury report unavailable.":warnings.join("\n"))+"\nContinue booking?"))return;if(edit){const old=edit.match,changed=JSON.stringify((old.sides||[]).map(x=>[x.teamId,x.memberIds]))!==JSON.stringify(sides.map(x=>[x.teamId,x.memberIds]))||old.type!==type;if(changed&&old.completed&&!confirm("Changing competitors or type clears the recorded result. Continue?"))return;if(changed)Object.assign(payload,{completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:"",resultDetails:{}});await updateDoc(doc(db,"events",eventId,"matches",edit.id),payload);}else await addDoc(collection(db,"events",eventId,"matches"),{...payload,completed:false,createdAt:new Date().toISOString()});if(version===eventViewVersion){resetBooking();setupSides();await loadMatches(eventId);}}catch(e){alert("Unable to save match: "+e.message);}finally{button.disabled=false;}};
+async function editResult(eventId,id,match,card){if(!isAdmin||selectedEventId!==eventId)return;try{await loadBookingRoster();if(!isAdmin||selectedEventId!==eventId)return;const sides=JSON.parse(JSON.stringify(match.sides||[]));if(sides.length<2)throw Error("Add roster competitors first.");card.querySelector(".result-editor")?.remove();const panel=document.createElement("div");panel.className="result-editor";card.append(panel);const reveals=[];for(const [i,side] of sides.entries())for(const [j,w] of side.memberIds.entries())if(w===MYSTERY){const sel=rosterSelect();panel.append(document.createTextNode(`Reveal side ${i+1}: `),sel);reveals.push({i,j,sel});}if(reveals.length){panel.append(makeButton("Reveal opponents","gold-button",async()=>{try{for(const r of reveals){if(!r.sel.value||!bookingRoster.some(w=>w.id===r.sel.value))throw Error("Select real roster members.");sides[r.i].memberIds[r.j]=r.sel.value;}const ids=sides.flatMap(s=>s.memberIds);if(new Set(ids).size!==ids.length||sides.flatMap(s=>s.managerIds||[]).some(x=>ids.includes(x)))throw Error("Duplicate competitor or manager.");for(const s of sides){s.memberNames=s.memberIds.map(nameOf);if(!s.teamId)s.label=s.memberNames.join(" & ");}if(!isAdmin||selectedEventId!==eventId)return;await updateDoc(doc(db,"events",eventId,"matches",id),{sides,participantIds:ids,completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:"",resultDetails:{}});await loadMatches(eventId);}catch(e){alert(e.message);}}));return;}
+let outcome=match.completed?(match.resultType==="win"?String(sides.findIndex(s=>s.memberIds.length===match.winnerIds?.length&&s.memberIds.every(x=>match.winnerIds.includes(x)))):match.resultType):"pending";const winners=document.createElement("div");winners.className="result-winners";function choose(v){outcome=v;for(const b of winners.children)b.classList.toggle("selected",b.dataset.value===v);}for(const [v,label] of [["pending","Not completed"],["draw","Draw"],["noContest","No Contest"],...sides.map((s,i)=>[String(i),s.label])]){const b=makeButton(label,"purple-button",()=>choose(v));b.dataset.value=v;winners.append(b);}panel.append(winners);choose(outcome);const finish=document.createElement("select");opts(finish,["Not recorded","Pinfall","Submission","Retrieve championship","Knockout","Count-out","Disqualification","Escape","Other"],match.resultDetails?.finish);panel.append(document.createTextNode("Method of victory: "),finish);const ids=sides.flatMap(s=>s.memberIds),entryRows=[];const rumble=["Royal Rumble","Last Man Standing"].includes(match.type)&&ids.length>=10;const elimination=rumble||["Lee Lover Classic","Elimination Chamber","Battle Royal"].includes(match.type);if(elimination){for(let i=0;i<ids.length;i++){const row=document.createElement("div");row.className="entry-row";const sel=document.createElement("select");sel.add(new Option("Entry not recorded",""));for(const x of ids)sel.add(new Option(nameOf(x),x));sel.value=match.resultDetails?.entryOrder?.[i]||(rumble?(match.entryLocks?.[i]?ids[i]:""):ids[i]);if(rumble&&match.entryLocks?.[i])sel.disabled=true;const num=document.createElement("input");num.type="number";num.min=0;num.max=ids.length-1;num.placeholder="Elims";num.value=match.resultDetails?.eliminations?.[sel.value]??"";sel.onchange=()=>{num.value=match.resultDetails?.eliminations?.[sel.value]??"";};row.append(document.createTextNode(`#${i+1}`),sel,num);panel.append(row);entryRows.push({sel,num});}}const extra=document.createElement("textarea");extra.placeholder="Optional stage winners, score, elimination order or result notes";extra.value=match.resultDetails?.notes||"";panel.append(extra);const save=makeButton("Confirm match result","gold-button",async()=>{if(!isAdmin||selectedEventId!==eventId)return;save.disabled=true;try{if(outcome!=="pending"&&selectedEventStatus!=="published")throw Error("Publish event before confirming results.");const side=sides[Number(outcome)];if(!side&&!["pending","draw","noContest"].includes(outcome))throw Error("Select result.");const entryOrder=entryRows.map(r=>r.sel.value),known=entryOrder.filter(Boolean);if(new Set(known).size!==known.length)throw Error("Duplicate entry position.");const eliminations={};for(const r of entryRows){if(r.num.value!==""){const n=Number(r.num.value);if(!r.sel.value||!Number.isInteger(n)||n<0||n>=ids.length)throw Error("Invalid elimination count.");eliminations[r.sel.value]=n;}}await updateDoc(doc(db,"events",eventId,"matches",id),{completed:outcome!=="pending",resultType:side?"win":outcome,winnerIds:side?.memberIds||[],winnerTeamIds:side?.teamId?[side.teamId]:[],winnerLabel:side?.label||"",resultDetails:{finish:finish.value,entryOrder,eliminations,notes:extra.value,winningEntry:side&&entryOrder.includes(side.memberIds[0])?entryOrder.indexOf(side.memberIds[0])+1:null}});await loadMatches(eventId);}catch(e){alert(e.message);}finally{save.disabled=false;}});panel.append(save,makeButton("Cancel","purple-button",()=>panel.remove()));}catch(e){alert(e.message);}}
 // CREATE EVENT
 
 el("create-event-btn").onclick=async()=>{

@@ -31,7 +31,7 @@ function calculate(){
  const resolve=x=>rows.has('wrestler:'+x)?x:names.get(norm(x))||x;
  let counted=0;
  for(const m of results){
-  if(!confirmed(m)||!getSeason(m)||(season!=='all'&&getSeason(m)!==Number(season)))continue;
+  if(m.countsTowardMPW===false||!confirmed(m)||!getSeason(m)||(season!=='all'&&getSeason(m)!==Number(season)))continue;
   const outcome=norm(m.resultType||'win');if(!['win','draw'].includes(outcome))continue;
   const sides=Array.isArray(m.sides)?m.sides:[];
   const ps=[...new Set(ids(m.participantIds||m.wrestlerIds||m.participants||sides.flatMap(s=>ids(s.memberIds))).map(resolve))];
@@ -57,7 +57,7 @@ function render(){
  const tbody=$('standings');tbody.replaceChildren();
  if(!filtered.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.className='empty';td.textContent='No matching ranked entries.';tr.append(td);tbody.append(tr);}
  for(const w of filtered){const tr=document.createElement('tr');[`#${w.rank}`,nameOf(w)+(w.kind==='wrestler'?'':w.kind==='tag'?' (Tag Team)':' (Trios)'),w.wins,w.losses,w.draws,w.wins+w.losses+w.draws].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0)td.className='rank';if(i>=2)td.className='num';tr.append(td)});tbody.append(tr);}
- $('status').textContent=errors.length?'Incomplete data: '+errors.join('; '):`${counted} confirmed matches counted. No contests excluded. Historical records not yet imported.`;
+ $('status').textContent=errors.length?'Incomplete data: '+errors.join('; '):`${counted} confirmed matches counted. HFE events and no contests excluded. Historical records not yet imported.`;
 }
 async function load(){
  const read=async(label,fn)=>{try{return await fn()}catch(e){console.error(label,e);errors.push(label+': '+(e.code||e.message));return [];}};
@@ -65,7 +65,7 @@ async function load(){
  [wrestlers,teams,results]=await Promise.all([
  read('Roster',async()=>docs(await getDocs(query(collection(db,'wrestlers'),where('published','==',true),where('visibility','==','public'))))),
  read('Teams',async()=>docs(await getDocs(collection(db,'teams')))),
- read('Events',async()=>{const events=await getDocs(query(collection(db,'events'),where('publicationStatus','==','published')));return (await Promise.all(events.docs.map(d=>read('Matches '+d.id,async()=>docs(await getDocs(collection(db,'events',d.id,'matches'))))))).flat();})]);
+ read('Events',async()=>{const events=await getDocs(query(collection(db,'events'),where('publicationStatus','==','published')));return (await Promise.all(events.docs.filter(d=>norm(d.data().type)!=='hfe'&&d.data().countsTowardMPW!==false).map(d=>read('Matches '+d.id,async()=>docs(await getDocs(collection(db,'events',d.id,'matches'))))))).flat();})]);
  render();
 }
 document.querySelectorAll('[data-division]').forEach(b=>b.addEventListener('click',()=>{division=b.dataset.division;render()}));

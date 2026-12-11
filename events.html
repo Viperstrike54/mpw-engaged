@@ -188,7 +188,8 @@ button:disabled {opacity:.4;cursor:not-allowed}
 
   <section>
     <h2>Event Hub</h2>
-    <p class="muted">Official MPW shows and match cards</p>
+    <p class="muted">MPW and independent HFE shows and match cards</p>
+    <label>Show filter <select id="show-filter"><option value="all">All Shows</option><option>Engage</option><option>PLE</option><option>HFE</option><option value="other">Other</option></select></label>
     <div id="event-list">Loading events...</div>
   </section>
 
@@ -262,7 +263,7 @@ button:disabled {opacity:.4;cursor:not-allowed}
       <input id="match-type" placeholder="Match Type">
       <input id="match-order" type="number" min="1"
         placeholder="Match Order (1 = Opener)">
-      <label>MPW Season <input id="match-season" type="number" min="1" value="3"></label>
+      <label id="season-label">MPW Season <input id="match-season" type="number" min="1" value="3"></label>
       <div id="booking-sides"></div>
       <button id="add-side" class="purple-button" type="button">+ Add Side</button>
       <button id="cancel-match-edit" class="purple-button" type="button" hidden>Cancel Edit</button>
@@ -274,8 +275,8 @@ button:disabled {opacity:.4;cursor:not-allowed}
   <section id="event-admin" hidden>
     <h2>Create Event</h2>
     <input id="event-title" placeholder="Event Name">
-    <input id="event-type"
-      placeholder="Event Type (Engage, PLE, etc.)">
+    <select id="event-type"><option value="">Select Show Type</option><option>Engage</option><option>PLE</option><option>HFE</option></select>
+    <p id="hfe-create-note" class="muted" hidden>Independent HFE show — custom name, no MPW statistical credit.</p>
     <input id="event-date" type="date">
     <input id="event-location"
       placeholder="Event Location">
@@ -315,6 +316,11 @@ const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 const auth=getAuth(app);
 const el=id=>document.getElementById(id);
+const isHFE=event=>String(event?.type||"").trim().toLowerCase()==="hfe";
+const showCategory=event=>{const t=String(event?.type||"").trim().toLowerCase();return t==="hfe"?"HFE":t==="engage"||t==="mpw engage"?"Engage":t==="ple"||t==="mpw ple"?"PLE":"other";};
+const matchesFilter=event=>el("show-filter").value==="all"||el("show-filter").value===showCategory(event);
+el("show-filter").onchange=()=>refreshEventLists();
+el("event-type").onchange=()=>{el("hfe-create-note").hidden=el("event-type").value!=="HFE";};
 
 let selectedEventId=null;
 let selectedEventStatus=null;
@@ -378,8 +384,9 @@ function renderEventDetails() {
     event.description||"";
   el("selected-event-status").textContent=
     selectedEventStatus==="published"
-      ?"PUBLISHED — Official MPW Event"
+      ?(isHFE(event)?"PUBLISHED — Independent HFE Event":"PUBLISHED — Official MPW Event")
       :"DRAFT — Not Publicly Announced";
+  el("season-label").hidden=isHFE(event);
   updateManagementControls();
 }
 
@@ -453,7 +460,7 @@ function makeEventCard(eventDoc,isDraft=false) {
 
   const status=document.createElement("p");
   status.className="status";
-  status.textContent=isDraft?"DRAFT":"PUBLISHED";
+  status.textContent=(isDraft?"DRAFT":"PUBLISHED")+(isHFE(event)?" — Independent HFE":"");
   card.appendChild(status);
 
   card.appendChild(makeButton(
@@ -479,8 +486,9 @@ async function loadEvents() {
       return;
     }
     snapshot.forEach(item=>{
-      list.appendChild(makeEventCard(item));
+      if(matchesFilter(item.data()))list.appendChild(makeEventCard(item));
     });
+    if(!list.children.length)list.textContent="No published events match this filter.";
   } catch(error) {
     if(version!==authVersion)return;
     console.error(error);
@@ -505,8 +513,9 @@ async function loadDrafts() {
       return;
     }
     snapshot.forEach(item=>{
-      list.appendChild(makeEventCard(item,true));
+      if(matchesFilter(item.data()))list.appendChild(makeEventCard(item,true));
     });
+    if(!list.children.length)list.textContent="No drafts match this filter.";
   } catch(error) {
     if(version!==authVersion)return;
     console.error(error);
@@ -653,6 +662,7 @@ el("edit-event-btn").onclick=()=>{
   const event=selectedEventData;
   el("edit-event-title").value=event.title||"";
   el("edit-event-type").value=event.type||"";
+  el("edit-event-type").readOnly=true;
   el("edit-event-date").value=event.date||"";
   el("edit-event-location").value=event.location||"";
   el("edit-event-description").value=event.description||"";
@@ -687,7 +697,8 @@ el("event-edit-form").addEventListener("submit",async e=>{
   const button=el("save-event-btn");
   button.disabled=true;
   try {
-    const changes={title,type,date,location,description};
+    if(type!==String(selectedEventData?.type||"").trim())throw Error("Show type cannot be changed after creation.");
+    const changes={title,date,location,description};
     await updateDoc(doc(db,"events",eventId),changes);
 
     if(version===eventViewVersion&&
@@ -883,12 +894,12 @@ el("add-match-btn").onclick=async()=>{
   if(!isAdmin||!selectedEventId)return;
   const eventId=selectedEventId,version=eventViewVersion,button=el("add-match-btn");
   try{
-    const name=el("match-name").value.trim(),type=el("match-type").value.trim(),order=Number(el("match-order").value),season=Number(el("match-season").value);
+    const name=el("match-name").value.trim(),type=el("match-type").value.trim(),order=Number(el("match-order").value),season=isHFE(selectedEventData)?null:Number(el("match-season").value);
     const sides=[...el("booking-sides").children].map(x=>x.readSide());
     const participantIds=sides.flatMap(x=>x.memberIds);
-    if(!name||!type||!Number.isSafeInteger(order)||order<1||!Number.isSafeInteger(season)||season<1)throw Error("Enter a name, type, positive order and season.");
+    if(!name||!type||!Number.isSafeInteger(order)||order<1||(!isHFE(selectedEventData)&&(!Number.isSafeInteger(season)||season<1)))throw Error("Enter a name, type, positive order and season.");
     if(sides.length<2||sides.some(x=>!x.memberIds.length||x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Add at least two sides with distinct wrestlers.");
-    const payload={name,type,order,season,sides,participantIds};
+    const payload={name,type,order,season,sides,participantIds,countsTowardMPW:!isHFE(selectedEventData)};
     button.disabled=true;
     await refreshBookingInjuries();
     if(version!==eventViewVersion||!isAdmin)return;
@@ -928,7 +939,7 @@ el("create-event-btn").onclick=async()=>{
   }
   try {
     await addDoc(collection(db,"events"),{
-      title,type,date,location,description,
+      title,type,date,location,description,countsTowardMPW:type!=="HFE",
       authorUid:auth.currentUser.uid,
       publicationStatus:"draft"
     });
@@ -936,7 +947,9 @@ el("create-event-btn").onclick=async()=>{
       "event-title","event-type","event-date",
       "event-location","event-description"
     ])el(id).value="";
-    await loadDrafts();
+    el("hfe-create-note").hidden=true;
+    el("show-filter").value="all";
+    await refreshEventLists();
     alert("Event draft created successfully!");
   } catch(error) {
     alert("Unable to create event: "+error.message);

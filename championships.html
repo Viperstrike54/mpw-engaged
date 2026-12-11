@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -156,6 +155,7 @@ dialog h2{color:var(--gold)}
   </button>
  </div>
 
+ <div id="promotionTabs" class="tabs"></div>
  <div id="ranking"></div>
  <div id="selector" class="tabs"></div>
  <div id="content"></div>
@@ -209,6 +209,10 @@ const num=v=>Number(v)||0;
 
 let titles=[];
 let selected="mpw";
+let promotion="MPW";
+const titlePromotion=t=>t.promotion==="HFE"||String(t.id).startsWith("hfe-")?"HFE":"MPW";
+const eventPromotion=e=>String(e.type||"").trim().toLowerCase()==="hfe"?"HFE":e.countsTowardMPW===false?"Excluded":"MPW";
+const visibleTitles=()=>titles.filter(t=>titlePromotion(t)===promotion);
 let tab="lineage";
 let admin=false;
 let loading=true;
@@ -224,12 +228,16 @@ const knownNames=[
  ["hardcore","Hardcore Championship"],
  ["tag-team","Tag Team Championship"],
  ["trios","Trios Championships"],
- ["womens","Women's Championship"]
+ ["womens","Women's Championship"],
+ ["hfe-main","HFE Championship"],
+ ["hfe-ultraviolent","HFE Ultraviolent Championship"],
+ ["hfe-impact","HFE Impact Championship"],
+ ["hfe-havok-tag","HFE Havok Tag Team Championships"]
 ];
 
 function emptyTitle(id,name){
  return {
-  id,name,status:"Active",prestige:0,
+  id,name,promotion:id.startsWith("hfe-")?"HFE":"MPW",status:"Active",prestige:0,
   champion:"",members:"",image:"",notes:"",
   reigns:[],matches:[],log:[],prestigeHistory:[]
  };
@@ -283,8 +291,8 @@ async function load(){
     .map(x=>emptyTitle(x[0],x[1]))
   ];
 
-  if(!titles.some(x=>x.id===selected)){
-   selected=titles[0]?.id||"mpw";
+  if(!visibleTitles().some(x=>x.id===selected)){
+   selected=visibleTitles()[0]?.id||"";
   }
 
   message("Connected to Firebase. Championship records loaded.");
@@ -328,7 +336,7 @@ async function saveTitle(t){
 }
 
 function rank(){
- return [...titles].sort(
+ return visibleTitles().sort(
   (a,b)=>num(b.prestige)-num(a.prestige)
    ||a.name.localeCompare(b.name)
  );
@@ -336,11 +344,12 @@ function rank(){
 
 function render(){
  $("addTitle").hidden=!admin;
+ $("promotionTabs").innerHTML=["MPW","HFE"].map(p=>`<button data-promotion="${p}" class="${promotion===p?"active":""}">${p} Championships</button>`).join("");
 
  $("ranking").innerHTML=`
  <div class="card">
   <div class="flex">
-   <h2>⭐ Championship Prestige Rankings</h2>
+   <h2>⭐ ${promotion} Championship Prestige Rankings</h2>
    <span class="small">Current ratings</span>
   </div>
   ${rank().map((t,i)=>`
@@ -354,7 +363,7 @@ function render(){
   `).join("")}
  </div>`;
 
- $("selector").innerHTML=titles.map(t=>`
+ $("selector").innerHTML=visibleTitles().map(t=>`
   <button class="${t.id===selected?"active":""}"
    data-select="${esc(t.id)}">${esc(t.name)}</button>
  `).join("");
@@ -625,7 +634,7 @@ function copyCurrent(){
 
 function editTitle(adding=false){
  const t=adding
-  ?emptyTitle(uid(),"")
+  ?{...emptyTitle(uid(),""),promotion}
   :copyCurrent();
 
  openModal(
@@ -818,13 +827,14 @@ async function importEventResult(){
  try{
   message("Loading published event results...");
   const events=await getDocs(query(collection(db,"events"),where("publicationStatus","==","published")));
-  const groups=await Promise.all(events.docs.map(async e=>{
+  const targetPromotion=titlePromotion(current());
+   const groups=await Promise.all(events.docs.filter(e=>eventPromotion(e.data())===targetPromotion).map(async e=>{
    const matches=await getDocs(collection(db,"events",e.id,"matches"));
    return matches.docs.map(m=>({eventId:e.id,matchId:m.id,event:e.data().title||"Untitled Event",date:e.data().date||"",...m.data()}));
   }));
   if(!admin||selected!==titleId)return;
   const t=current();
-  const candidates=groups.flat().filter(m=>m.completed===true&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.order)-Number(b.order));
+  const candidates=groups.flat().filter(m=>m.completed===true&&(targetPromotion!=="MPW"||m.countsTowardMPW!==false)&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>b.date.localeCompare(a.date)||Number(a.order)-Number(b.order));
   message("Published results loaded. Select the championship match to import.");
   if(!candidates.length){alert("No unimported completed results found.");return;}
   openModal("Import Event Result — "+t.name,
@@ -842,7 +852,8 @@ async function importEventResult(){
       if(!es.exists()||es.data().publicationStatus!=="published"||!ms.exists()||ms.data().completed!==true)throw Error("Result is no longer published or completed.");
       const live=ms.data();
       if(JSON.stringify([live.resultType,live.winnerIds,live.sides])!==JSON.stringify([m.resultType,m.winnerIds,m.sides]))throw Error("Result changed. Reopen the importer.");
-      const next=ts.exists()?normalize(titleId,ts.data()):emptyTitle(titleId,t.name);
+      const next=ts.exists()?normalize(titleId,ts.data()):{...emptyTitle(titleId,t.name),promotion:targetPromotion};
+       if(titlePromotion(next)!==targetPromotion||eventPromotion(es.data())!==targetPromotion||(targetPromotion==="MPW"&&live.countsTowardMPW===false))throw Error("Event and championship promotions must match.");
       if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
       const side=(live.sides||[]).find(s=>s.memberIds?.length&&s.memberIds.length===live.winnerIds?.length&&s.memberIds.every(id=>live.winnerIds.includes(id)));
       const winner=live.resultType==="win"?(side?.label||live.winnerLabel||""):live.resultType;
@@ -941,6 +952,8 @@ $("loginBtn").onclick=async()=>{
 $("logoutBtn").onclick=()=>signOut(auth);
 
 document.addEventListener("click",e=>{
+ const promotionButton=e.target.closest("[data-promotion]");
+ if(promotionButton){promotion=promotionButton.dataset.promotion;selected=visibleTitles()[0]?.id||"";tab="lineage";render();return;}
  const select=e.target.closest("[data-select]");
  if(select){
   selected=select.dataset.select;

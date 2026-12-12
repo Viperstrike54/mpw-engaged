@@ -2,15 +2,8 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c0a10"><title>MPW ENGAGED | Rankings</title>
 <style>
 :root{--bg:#0c0a10;--panel:#191321;--plum:#281038;--gold:#c8a85b;--text:#f6f0f7;--muted:#bcb2c3;--border:#46364d}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}header{background:linear-gradient(125deg,#120d18,#281038);border-bottom:2px solid var(--gold);padding:25px 20px;text-align:center;position:relative}h1{margin:0;color:var(--gold);letter-spacing:.1em}header p{margin:3px 0;color:var(--muted);letter-spacing:.14em;font-size:12px}a{color:var(--gold)}.back{display:inline-block;margin:12px 0 0;font-weight:700;text-decoration:none}.wrap{max-width:1100px;margin:auto;padding:20px 16px 65px}.panel{border:1px solid var(--border);border-radius:14px;background:var(--panel);padding:20px;margin:15px 0}h2{margin:0 0 8px;font-size:24px}p.sub{color:var(--muted);margin:0 0 18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button{background:#241b2c;border:1px solid var(--border);border-radius:9px;color:var(--text);padding:10px 15px;cursor:pointer;font-weight:650}.tabs button.active{background:var(--gold);color:#1b1020;border-color:var(--gold)}.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;margin:12px 0}input{background:#100e15;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:11px 12px;min-width:220px;max-width:100%;font:inherit}.meta{color:var(--muted);font-size:13px}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:490px}th,td{padding:13px 10px;text-align:left;border-bottom:1px solid #34283c}th{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.07em}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td.rank{color:var(--gold);font-weight:800;width:55px}tr:hover td{background:#241a2c}.empty{padding:28px 8px;color:var(--muted);text-align:center}.notice{border-left:3px solid var(--gold);padding:10px 14px;background:#241c2b;color:var(--muted);font-size:13px;border-radius:4px}.notice strong{color:var(--text)}@media(min-width:700px){.back{position:absolute;right:25px;top:18px;margin:0}}@media(max-width:500px){h1{font-size:25px}.panel{padding:14px}h2{font-size:21px}input{width:100%}}
-</style></head><body><header><h1>MPW ENGAGED</h1><p>OFFICIAL RANKINGS</p><a class="back" href="index.html">&larr; Main Website</a></header>
-<main class="wrap"><section class="panel"><h2 id="heading">All-Time MPW Rankings</h2><p class="sub" id="description">Combined results across all MPW seasons. Your main booking reference.</p><div class="tabs" role="group" aria-label="Select rankings period"><button class="active" data-season="all">All-Time</button><button data-season="3">Season 3</button><button data-season="2">Season 2</button><button data-season="1">Season 1</button></div><div class="tabs divisions" style="display:flex;flex-wrap:wrap;gap:8px;margin:16px 0;">
-  <button data-division="overall">Overall</button>
-  <button data-division="singles">Singles</button>
-  <button data-division="heavyweight">Heavyweight</button>
-  <button data-division="women">Women's</button>
-  <button data-division="tag">Tag Teams</button>
-  <button data-division="trios">Trios</button>
-</div><div class="tools"><input id="search" type="search" placeholder="Search wrestlers or teams..." aria-label="Search wrestlers or teams"><span class="meta" id="count">Connecting to Firebase…</span></div><div class="scroll"><table><thead><tr><th>Rank</th><th>Competitor</th><th class="num">W</th><th class="num">L</th><th class="num">D</th><th class="num">Matches</th></tr></thead><tbody id="standings"><tr><td colspan="6" class="empty">Loading rankings…</td></tr></tbody></table></div></section><div class="notice" id="status"><strong>Live database:</strong> Loading wrestler profiles and completed results. Matches without confirmed results are not counted.</div></main>
+.filters{display:flex;gap:12px;flex-wrap:wrap}.filters label{flex:1;min-width:140px;color:var(--muted);font-size:13px}.filters select{display:block;width:100%;margin-top:5px;background:#100e15;color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px;font:inherit}.filters select:disabled{opacity:.45}</style></head><body><header><h1>MPW ENGAGED</h1><p>OFFICIAL RANKINGS</p><a class="back" href="index.html">&larr; Main Website</a></header>
+<main class="wrap"><section class="panel"><h2 id="heading">All-Time MPW Rankings</h2><p class="sub" id="description">Combined results across all MPW seasons. Your main booking reference.</p><div class="tabs" role="group" aria-label="Ranking category"><button data-category="wrestler">Individual</button><button data-category="tag">Tag Teams</button><button data-category="trios">Trios</button></div><div class="filters"><label>Season<select id="season"><option value="all">All-Time</option></select></label><label>Division<select id="division"><option value="all">All divisions</option></select></label><label>Record type<select id="record"><option value="overall">Overall</option><option value="singles">Singles only</option></select></label></div><div class="tools"><input id="search" type="search" placeholder="Search wrestlers or teams..." aria-label="Search wrestlers or teams"><span class="meta" id="count">Connecting to Firebase…</span></div><div class="scroll"><table><thead><tr><th>Rank</th><th>Competitor</th><th class="num">W</th><th class="num">L</th><th class="num">D</th><th class="num">Matches</th></tr></thead><tbody id="standings"><tr><td colspan="6" class="empty">Loading rankings…</td></tr></tbody></table></div></section><div class="notice" id="status"><strong>Live database:</strong> Loading wrestler profiles and completed results. Matches without confirmed results are not counted.</div></main>
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
@@ -18,13 +11,16 @@ import {getFirestore,collection,getDocs,query,where} from 'https://www.gstatic.c
 const firebaseConfig={apiKey:'AIzaSyB44fs1SVXQ0qEubJKO5OPM2b-5l_c0ViA',authDomain:'mpw-engaged.firebaseapp.com',projectId:'mpw-engaged',storageBucket:'mpw-engaged.firebasestorage.app',messagingSenderId:'133272625859',appId:'1:133272625859:web:d1e09eaf1b4613172a7876'};
 const db=getFirestore(initializeApp(firebaseConfig));
 const $=id=>document.getElementById(id);
-let wrestlers=[],teams=[],results=[],season='all',division='overall',errors=[];
+let wrestlers=[],teams=[],results=[],season='all',division='all',category='wrestler',record='overall',errors=[];
 const norm=s=>String(s||'').trim().toLowerCase();
 const nameOf=w=>String(w.ringName||w.name||w.wrestlerName||'Unnamed').trim();
 const flag=v=>v===true||v==='true';
 const getSeason=m=>Number(String(m.season??m.seasonNumber??m.mpwSeason??'').match(/[1-9]\d*/)?.[0])||null;
 const confirmed=m=>typeof m.completed==='boolean'?m.completed:norm(m.status)==='completed'||m.resultConfirmed===true;
 const ids=v=>Array.isArray(v)?v.map(x=>typeof x==='string'?x:x?.wrestlerId||x?.id||x?.name).filter(Boolean):[];
+const divisionKey=v=>{const k=norm(v).replace(/[’']/g,'');return ['women','womens'].includes(k)?'women':k;};
+function divisionsOf(w){const values=[w.division,w.category,w.divisions].flatMap(v=>Array.isArray(v)?v:[v]).flatMap(v=>String(v||'').split(/[,;|\n]+/)).map(divisionKey).filter(Boolean);if(flag(w.isHeavyweight))values.push('heavyweight');if(flag(w.isWomensDivision))values.push('women');return [...new Set(values)];}
+function eligible(w){return w.kind===category&&(category!=='wrestler'||division==='all'||divisionsOf(w).includes(division));}
 function calculate(){
  const rows=new Map([...wrestlers.map(w=>({...w,kind:'wrestler'})),...teams.filter(t=>['tag','trios'].includes(t.type)).map(t=>({...t,kind:t.type}))].map(w=>[w.kind+':'+w.id,{...w,wins:0,losses:0,draws:0}]));
  const names=new Map(wrestlers.map(w=>[norm(nameOf(w)),w.id]));
@@ -38,31 +34,38 @@ function calculate(){
   if(sideMembers.includes('__mystery__'))continue;
   const ps=[...new Set((sideMembers.length?sideMembers:ids(m.participantIds||m.wrestlerIds||m.participants)).map(resolve))];
   if(ps.includes('__mystery__'))continue;
-  const solo=sides.length?sides.every(s=>ids(s.memberIds).length===1):/^(1v1|triple threat|fatal 4-way|[568]-way|(?:10|20|30) entrants)$/i.test(m.format||'');
-  if(division==='singles'&&!solo)continue;
+  const solo=sides.length?sides.length>=2&&sides.every(s=>ids(s.memberIds).length===1):/^(1v1|triple threat|fatal 4-way|[568]-way|(?:10|20|30) entrants)$/i.test(m.format||'');
+  if(category==='wrestler'&&record==='singles'&&!solo)continue;
   const ws=[...new Set([...ids(m.winnerIds||m.winners),...(m.winnerId?[m.winnerId]:[])].map(resolve))];
   if(ps.length<2||(outcome==='win'&&(!ws.length||ws.some(w=>!ps.includes(w)))))continue;
-  counted++;
-  const credit=(row,won)=>{if(!row)return;if(outcome==='draw')row.draws++;else if(won)row.wins++;else row.losses++;};
+  let matched=false;
+  const credit=(row,won)=>{if(!row||!eligible(row))return;matched=true;if(outcome==='draw')row.draws++;else if(won)row.wins++;else row.losses++;};
   for(const id of ps)credit(rows.get('wrestler:'+id),ws.includes(id));
   const seen=new Set();
-  for(const side of sides){if(!side.teamId||seen.has(side.teamId))continue;const t=teams.find(t=>t.id===side.teamId);if(!t)continue;const members=ids(side.memberIds).map(resolve);if(members.length!==(t.type==='tag'?2:t.type==='trios'?3:0)||members.some(id=>!ps.includes(id)))continue;seen.add(t.id);credit(rows.get(t.type+':'+t.id),members.every(id=>ws.includes(id)));}
+  for(const side of sides){if(!side.teamId||seen.has(side.teamId))continue;const t=teams.find(t=>t.id===side.teamId);if(!t)continue;const members=ids(side.memberIds).map(resolve);if(members.length!==(t.type==='tag'?2:t.type==='trios'?3:0)||new Set(members).size!==members.length||members.some(id=>!ps.includes(id)))continue;seen.add(t.id);credit(rows.get(t.type+':'+t.id),members.every(id=>ws.includes(id)));}
+  if(matched)counted++;
  }
  return {rows:[...rows.values()],counted};
 }
 function render(){
- $('heading').textContent=season==='all'?'All-Time MPW Rankings':`Season ${season} Rankings`;
- $('description').textContent=division==='singles'?'Individual matches only (including multi-person free-for-alls).':division==='overall'?'Individual records across all match formats.': 'Confirmed results from published MPW events.';
- document.querySelectorAll('[data-season],[data-division]').forEach(b=>{const active=b.dataset.season===season||b.dataset.division===division;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ $('heading').textContent=(season==='all'?'All-Time':`Season ${season}`)+' MPW Rankings';
+ $('description').textContent=category==='tag'?'Established tag team records.':category==='trios'?'Established trios records.':record==='singles'?'Individual matches only, including multi-person free-for-alls.':'Individual records across all match formats.';
+ document.querySelectorAll('[data-category]').forEach(b=>{const active=b.dataset.category===category;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+ $('division').disabled=$('record').disabled=category!=='wrestler';
  const {rows,counted}=calculate();
- const all=rows.filter(w=>{if(!(w.wins+w.losses+w.draws))return false;if(division==='overall'||division==='singles')return w.kind==='wrestler';if(['tag','trios'].includes(division))return w.kind===division;if(w.kind!=='wrestler')return false;const types=[w.division,w.category,...(Array.isArray(w.divisions)?w.divisions:[])].flatMap(v=>Array.isArray(v)?v:String(v||'').split(/[,;|\n]+/)).map(norm);if(division==='heavyweight')return flag(w.isHeavyweight)||types.includes('heavyweight');if(division==='women')return flag(w.isWomensDivision)||types.some(t=>['women','womens',"women's",'women’s'].includes(t));return division==='singles';}).sort((a,b)=>b.wins-a.wins||a.losses-b.losses||nameOf(a).localeCompare(nameOf(b)));
+ const all=rows.filter(w=>eligible(w)&&(w.wins+w.losses+w.draws)).sort((a,b)=>b.wins-a.wins||a.losses-b.losses||nameOf(a).localeCompare(nameOf(b)));
  let previous='',rank=0;all.forEach((w,i)=>{const key=`${w.wins}|${w.losses}`;if(key!==previous){rank=i+1;previous=key}w.rank=rank});
  const filtered=all.filter(w=>norm(nameOf(w)).includes(norm($('search').value)));
  $('count').textContent=`${filtered.length} ranked entries · ${counted} counted matches`;
  const tbody=$('standings');tbody.replaceChildren();
  if(!filtered.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;td.className='empty';td.textContent='No matching ranked entries.';tr.append(td);tbody.append(tr);}
- for(const w of filtered){const tr=document.createElement('tr');[`#${w.rank}`,nameOf(w)+(w.kind==='wrestler'?'':w.kind==='tag'?' (Tag Team)':' (Trios)'),w.wins,w.losses,w.draws,w.wins+w.losses+w.draws].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0)td.className='rank';if(i>=2)td.className='num';tr.append(td)});tbody.append(tr);}
- $('status').textContent=errors.length?'Incomplete data: '+errors.join('; '):`${counted} confirmed matches counted. HFE events and no contests excluded. Historical records not yet imported.`;
+ for(const w of filtered){const tr=document.createElement('tr');[`#${w.rank}`,nameOf(w),w.wins,w.losses,w.draws,w.wins+w.losses+w.draws].forEach((v,i)=>{const td=document.createElement('td');td.textContent=v;if(i===0)td.className='rank';if(i>=2)td.className='num';tr.append(td)});tbody.append(tr);}
+ $('status').textContent=errors.length?'Incomplete data: '+errors.join('; '):`${counted} confirmed matches in this category and filter. HFE events and no contests excluded. Search does not change match totals.`;
+}
+function populateFilters(){
+ const add=(el,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;el.append(o);};
+ const seasons=[...new Set([1,2,3,...results.map(getSeason).filter(Boolean)])].sort((a,b)=>b-a);for(const n of seasons)add($('season'),String(n),`Season ${n}`);
+ const ds=[...new Set(['heavyweight','women',...wrestlers.flatMap(divisionsOf)])].filter(d=>d!=='all').sort();for(const d of ds)add($('division'),d,d==='women'?"Women's":d.replace(/\b\w/g,c=>c.toUpperCase()));
 }
 async function load(){
  const read=async(label,fn)=>{try{return await fn()}catch(e){console.error(label,e);errors.push(label+': '+(e.code||e.message));return [];}};
@@ -71,8 +74,8 @@ async function load(){
  read('Roster',async()=>docs(await getDocs(query(collection(db,'wrestlers'),where('published','==',true),where('visibility','==','public'))))),
  read('Teams',async()=>docs(await getDocs(collection(db,'teams')))),
  read('Events',async()=>{const events=await getDocs(query(collection(db,'events'),where('publicationStatus','==','published')));return (await Promise.all(events.docs.filter(d=>norm(d.data().type)!=='hfe'&&d.data().countsTowardMPW!==false).map(d=>read('Matches '+d.id,async()=>docs(await getDocs(collection(db,'events',d.id,'matches'))))))).flat();})]);
- render();
+ populateFilters();render();
 }
-document.querySelectorAll('[data-division]').forEach(b=>b.addEventListener('click',()=>{division=b.dataset.division;render()}));
-document.querySelectorAll('[data-season]').forEach(b=>b.addEventListener('click',()=>{season=b.dataset.season;render()}));$('search').addEventListener('input',render);load();
+document.querySelectorAll('[data-category]').forEach(b=>b.addEventListener('click',()=>{category=b.dataset.category;render()}));
+$('season').addEventListener('change',e=>{season=e.target.value;render()});$('division').addEventListener('change',e=>{division=e.target.value;render()});$('record').addEventListener('change',e=>{record=e.target.value;render()});$('search').addEventListener('input',render);load();
 </script></body></html>

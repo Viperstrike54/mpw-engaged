@@ -288,7 +288,7 @@ import {initializeApp} from
 
 import {
   getFirestore,collection,query,where,getDocs,
-  addDoc,doc,getDoc,deleteDoc,updateDoc,writeBatch
+  addDoc,doc,getDoc,deleteDoc,updateDoc,writeBatch,runTransaction
 } from
 "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
@@ -454,7 +454,53 @@ async function loadEvents(){await refreshEventLists();}async function loadDrafts
 for(const id of ["show-filter","status-filter","season-filter","event-sort"])el(id).onchange=renderLists;el("event-search").oninput=renderLists;
 async function readArtwork(input){const f=input.files[0];if(!f)return null;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>20*1024*1024)throw Error("Choose a PNG, JPG or WebP under 20 MB.");const bitmap=await createImageBitmap(f);try{const c=document.createElement("canvas"),scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=c.getContext("2d");ctx.fillStyle="#100d15";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);for(let q=.85;q>=.2;q-=.1){const data=c.toDataURL("image/jpeg",q);if(data.length<350000)return data;}throw Error("Artwork too large after compression.");}finally{bitmap.close();}}
 function locked(){return ["completed","cancelled"].includes(selectedEventData?.lifecycle);}
-async function lifecycle(next){if(!isAdmin||!selectedEventId||savingStatus)return;const id=selectedEventId; savingStatus=true;try{const p=progressOf((await getDocs(collection(db,"events",id,"matches"))).docs);if(next==="completed"&&(selectedEventStatus!=="published"||!p.total||p.done!==p.total))throw Error("Publish and result every match first.");if(next==="cancelled"&&p.done)throw Error("Cannot cancel an event with recorded results.");if(!confirm(next==="active"?"Reopen this event?":next==="completed"?"Finalize and archive this event?":"Cancel this event?"))return;await updateDoc(doc(db,"events",id),{lifecycle:next});if(selectedEventId===id)await openEvent(id);await refreshEventLists();}catch(e){alert(e.message);}finally{savingStatus=false;}}
+// Apply linked championship results atomically with event finalization.
+async function finalizeWithTitles(id, docs){
+ const er=doc(db,"events",id), refs=docs.map(d=>d.ref);
+ const key=x=>String(x||"").trim().toLowerCase();
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ return runTransaction(db,async tx=>{
+  const es=await tx.get(er), ms=await Promise.all(refs.map(r=>tx.get(r)));
+  const e=es.data();if(!es.exists()||e.publicationStatus!=="published"||["completed","cancelled"].includes(e.lifecycle)||!ms.length||ms.some(m=>!m.exists()||m.data().completed!==true))throw Error("Event changed. Refresh before finalizing.");
+  const matches=ms.map(m=>({id:m.id,...m.data()})).sort((a,b)=>Number(a.order)-Number(b.order));
+  const titleMatches=matches.filter(m=>m.stakes==="Championship");
+  const ids=[...new Set(titleMatches.flatMap(m=>m.championshipIds||[]))];
+  const snapshots=await Promise.all(ids.map(t=>tx.get(doc(db,"championships",t))));
+  const titles=new Map(snapshots.map(t=>[t.id,t.exists()?t.data():null]));
+  const changed=new Set(), issues=[];let applied=0;
+  for(const m of titleMatches){
+   if(!m.championshipIds?.length){issues.push((m.name||m.id)+": no linked championship ID; use manual import.");continue;}
+   for(const tid of new Set(m.championshipIds)){
+    const t=titles.get(tid), label=(t?.name||tid)+" — "+(m.name||m.id);
+    const skip=reason=>issues.push(label+": "+reason);
+    if(!t){skip("championship not initialized");continue;}
+    const hfe=t.promotion==="HFE"||tid.startsWith("hfe-");
+    if(hfe!==isHFE(e)||(!hfe&&(e.countsTowardMPW===false||m.countsTowardMPW===false))){skip("promotion mismatch");continue;}
+    t.matches=Array.isArray(t.matches)?t.matches:[];t.reigns=Array.isArray(t.reigns)?t.reigns:[];t.log=Array.isArray(t.log)?t.log:[];
+    const prior=t.matches.find(x=>x.sourceEventId===id&&x.sourceMatchId===m.id);
+    if(prior){if(prior.sourceResultType!==m.resultType||!same(prior.sourceWinnerIds||[],m.winnerIds||[])||(prior.sourceSides&&!same(prior.sourceSides,m.sides||[])))skip("previous import differs; reconcile manually");continue;}
+    if(issues.some(x=>x.startsWith((t.name||tid)+" — "))){skip("earlier result needs review");continue;}
+    if(!e.date||t.matches.some(x=>x.sourceDate&&x.sourceDate>e.date)||t.matches.some(x=>!x.sourceEventId)){skip("historical or manual history requires reconciliation");continue;}
+    const sides=m.sides||[], winner=sides.find(x=>x.memberIds?.length&&x.memberIds.length===m.winnerIds?.length&&x.memberIds.every(y=>m.winnerIds.includes(y)));
+    if(sides.some(x=>!x.memberIds?.length||x.memberIds.includes("__mystery__"))||m.resultType!=="win"||!winner?.label||!["Pinfall","Submission","Retrieve championship","Knockout","Escape"].includes(m.resultDetails?.finish)){skip("ambiguous result or finish; review manually");continue;}
+    const entering=t.status==="Vacant"?"VACANT":t.champion||"", last=t.reigns.at(-1);
+    if(t.status!=="Vacant"&&(t.status!=="Active"||!entering||!last||key(last.name)!==key(entering)||!sides.some(x=>key(x.label)===key(entering)))){skip("current champion or lineage needs verification");continue;}
+    if(t.status==="Vacant"&&t.champion){skip("vacancy conflicts with current champion");continue;}
+    const outcome=t.status==="Vacant"?"Vacant Title Won":key(winner.label)===key(entering)?"Successful Defense":"Title Changed";
+    const source={sourceEventId:id,sourceMatchId:m.id};
+    if(outcome==="Successful Defense")last.defenses=(Number(last.defenses)||0)+1;
+    else{t.reigns.push({id:crypto.randomUUID(),name:winner.label,members:winner.memberNames?.length>1?winner.memberNames.join(", "):"",defenses:0,event:e.title||"Untitled Event",months:0,type:m.type||"",notes:"Automatically recorded at event finalization. Months held maintained manually.",...source});t.champion=winner.label;t.members=t.reigns.at(-1).members;t.status="Active";}
+    const entry={id:crypto.randomUUID(),...source,sourceResultType:m.resultType,sourceWinnerIds:m.winnerIds||[],sourceSides:sides,sourceDate:e.date,format:m.format||"",event:e.title||"Untitled Event",participants:sides.map(x=>x.label||"").join(" vs "),entering,type:m.type||"",winner:winner.label,outcome,notes:"Automatically recorded at event finalization."};
+    t.matches.push(entry);t.log.unshift({id:crypto.randomUUID(),...source,event:entry.event,type:outcome,people:entry.participants,description:"Automatic title result: "+winner.label});changed.add(tid);applied++;
+   }
+  }
+  for(const tid of changed)tx.update(doc(db,"championships",tid),titles.get(tid));
+  tx.update(er,{lifecycle:"completed",championshipProcessing:{applied,issues,locked:changed.size>0||e.championshipProcessing?.locked===true}});
+  return {applied,issues};
+ });
+}
+async function lifecycle(next){if(!isAdmin||!selectedEventId||savingStatus)return;const id=selectedEventId;savingStatus=true;try{const docs=(await getDocs(collection(db,"events",id,"matches"))).docs,p=progressOf(docs);if(next==="completed"&&(selectedEventStatus!=="published"||!p.total||p.done!==p.total))throw Error("Publish and result every match first.");if(next==="cancelled"&&p.done)throw Error("Cannot cancel an event with recorded results.");if(next==="active"&&selectedEventData?.championshipProcessing?.locked)throw Error("This event has automatic championship updates. Reopening is blocked until a safe correction workflow is available.");if(!confirm(next==="active"?"Reopen this event?":next==="completed"?"Finalize and archive this event? Eligible title results will update championships automatically. Verify that these are live results, not historical backfill.":"Cancel this event?"))return;if(next==="completed"){const r=await finalizeWithTitles(id,docs);alert("Event finalized. Championship results applied: "+r.applied+(r.issues.length?"\nManual review required:\n"+r.issues.join("\n"):""));}else await updateDoc(doc(db,"events",id),{lifecycle:next});if(selectedEventId===id)await openEvent(id);await refreshEventLists();}catch(e){alert(e.message);}finally{savingStatus=false;}}
+
 el("finalize-event").onclick=()=>lifecycle("completed");el("reopen-event").onclick=()=>lifecycle("active");el("cancel-event").onclick=()=>lifecycle("cancelled");
 async function loadMatches(eventId) {
   const version=eventViewVersion;

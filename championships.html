@@ -2,1059 +2,991 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MPW ENGAGED | Championships</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPW ENGAGED | Event Hub</title>
 <style>
-:root{
- --bg:#100b19;--panel:#1e162c;--panel2:#291e3a;
- --gold:#dfbb69;--text:#f5f0fa;--muted:#aaa0b8;
- --line:#463754
+:root {
+  --gold:#c8a85b;
+  --purple:#281038;
+  --background:#0c0a10;
+  --card:#1b1424;
+  --text:#f6f0f7;
+  --muted:#c3b7c9;
 }
-*{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font:15px system-ui,-apple-system,sans-serif
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--background);
+  color:var(--text);
+  font-family:Arial,sans-serif;
 }
-header{
- background:#170f23;border-bottom:1px solid var(--line);
- padding:16px;display:flex;align-items:center;
- justify-content:space-between;gap:12px;flex-wrap:wrap
+header {
+  background:var(--purple);
+  border-bottom:2px solid var(--gold);
+  padding:24px;
+  text-align:center;
 }
-.brand{font-weight:900;color:var(--gold);font-size:19px}
-a{color:var(--gold);text-decoration:none}
-main{max-width:1050px;margin:auto;padding:18px 13px 60px}
-h1{font-size:25px;margin:8px 0}
-h2{font-size:19px;margin:0 0 12px}
-p{color:var(--muted);line-height:1.5}
-button,input,select,textarea{font:inherit}
-button{
- background:#342442;border:1px solid #655076;
- color:white;padding:10px 13px;border-radius:10px;
- cursor:pointer
+h1 {color:var(--gold);margin-bottom:8px}
+main {max-width:1000px;padding:24px;margin:auto}
+section {margin:30px 0}
+input,textarea {
+  background:#f6f0f7;
+  color:#17101b;
+  border:1px solid #aaa;
+  border-radius:5px;
+  padding:10px;
+  margin:5px;
+  max-width:100%;
 }
-button.primary{
- background:var(--gold);color:#211524;
- border-color:var(--gold);font-weight:800
+textarea {min-height:75px;vertical-align:top}
+button {
+  padding:10px 14px;
+  margin:4px;
+  border-radius:5px;
+  cursor:pointer;
+  font-weight:bold;
 }
-button:disabled{opacity:.5}
-input,select,textarea{
- width:100%;background:#130e1d;border:1px solid #675578;
- color:white;padding:11px;border-radius:9px
+button:disabled {opacity:.4;cursor:not-allowed}
+.gold-button {
+  background:var(--gold);
+  color:#17101b;
+  border:none;
 }
-textarea{min-height:100px}
-label{
- display:block;font-size:13px;color:var(--muted);
- margin:12px 0 5px
+.purple-button {
+  background:#372047;
+  border:1px solid var(--gold);
+  color:white;
 }
-.card{
- background:var(--panel);border:1px solid var(--line);
- border-radius:15px;padding:16px;margin:14px 0
+.danger-button {
+  background:#49212c;
+  border:1px solid #a84a5a;
+  color:white;
 }
-.flex{
- display:flex;align-items:center;
- justify-content:space-between;gap:10px;flex-wrap:wrap
+.event-card,.match-card,.account-card {
+  background:var(--card);
+  border:1px solid #49345a;
+  border-left:4px solid var(--gold);
+  border-radius:8px;
+  padding:16px;
+  margin:12px 0;
 }
-.small{font-size:12px;color:var(--muted)}
-.gold{color:var(--gold)}
-.grid{
- display:grid;grid-template-columns:
- repeat(auto-fit,minmax(145px,1fr));gap:10px
+.event-card h3,.match-card h4 {margin:6px 0 10px}
+.position,.status {
+  color:var(--gold);
+  font-weight:bold;
+  font-size:13px;
 }
-.stat{background:var(--panel2);padding:13px;border-radius:11px}
-.stat b{display:block;font-size:19px;margin-top:7px}
-.tabs{display:flex;gap:7px;overflow:auto;padding:12px 0}
-.tabs button{white-space:nowrap}
-.tabs button.active{background:var(--gold);color:#241528}
-.pill{
- display:inline-flex;align-items:center;gap:6px;
- border:1px solid var(--line);border-radius:30px;
- padding:6px 10px;font-size:12px
+.controls {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:12px;
 }
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.Active{background:#4bd88b}
-.Vacant{background:#f5c64d}
-.Inactive{background:#f0717e}
-.stars{font-size:24px;color:var(--gold);letter-spacing:2px}
-.hero{
- display:grid;grid-template-columns:150px 1fr;
- gap:18px;align-items:center
+.muted {color:var(--muted)}
+.account-card {margin-top:0}
+.account-heading,.event-details-header {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:10px;
 }
-.belt{
- width:100%;height:140px;object-fit:contain;
- background:#130e1d;border-radius:12px
+.account-heading h2,.event-details-header h2 {margin:0}
+.account-status {color:var(--gold);font-weight:bold}
+#login-form {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:5px;
+  margin-top:15px;
 }
-.placeholder{
- display:flex;align-items:center;justify-content:center;
- text-align:center;color:var(--gold);font-weight:800
+#login-form input {flex:1;min-width:180px}
+#event-details {
+  border-top:2px solid var(--gold);
+  padding-top:20px;
 }
-.record{padding:13px 0;border-bottom:1px solid var(--line)}
-.record:last-child{border-bottom:0}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{
- padding:11px 9px;text-align:left;
- border-bottom:1px solid var(--line)
+#selected-event-matches {margin-top:15px}
+#event-edit-panel {
+  background:#21172b;
+  border:1px solid var(--gold);
+  border-radius:8px;
+  padding:18px;
+  margin:20px 0;
 }
-th{color:var(--gold)}
-.scroll{overflow-x:auto}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-dialog{
- background:#1e162c;color:white;border:1px solid #725987;
- border-radius:16px;width:min(95vw,570px);
- max-height:88vh;overflow:auto;padding:20px
+#event-edit-form {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
 }
-dialog::backdrop{background:#000b}
-dialog h2{color:var(--gold)}
-.notice{
- padding:12px;background:#32263e;border-radius:10px;
- font-size:13px;color:#ddd1e8;margin:12px 0
+#event-edit-form label {
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  font-weight:bold;
+  font-size:14px;
 }
-.auth{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.auth input{width:155px}
-[hidden]{display:none!important}
-@media(max-width:500px){
- .hero{grid-template-columns:1fr}
- .belt{height:160px}
- h1{font-size:22px}
- .auth input{width:130px}
+#event-edit-form input,
+#event-edit-form textarea {
+  width:100%;
+  margin:0;
 }
+[hidden] {display:none!important}
+@media(max-width:600px) {
+  main {padding:14px}
+  header {padding:18px}
+  #login-form {flex-direction:column;align-items:stretch}
+  #login-form input,#login-form button {
+    width:100%;
+    margin:4px 0;
+  }
+}
+select{background:#261b33;color:var(--text);border:1px solid #70567f;border-radius:7px;padding:10px;max-width:100%;margin:5px 0} .v2panel,.result-editor{background:#21172b;border:1px solid #594269;border-radius:12px;padding:14px;margin:12px 0}.v2panel label{display:block;color:var(--gold)}.v2panel select,.v2panel input{width:100%}#booking-sides{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}#booking-sides fieldset{min-width:0;border:1px solid #594269;border-radius:10px;background:#21172b;padding:12px}#booking-sides select{width:100%}.portrait{width:64px;height:64px;object-fit:cover;border-radius:9px;background:#372047}.lineup-grid{display:flex;flex-wrap:wrap;gap:12px}.lineup-side{flex:1;min-width:125px;background:#251b30;padding:10px;border-radius:8px;text-align:center}.lineup-side p{margin:5px}.result-winners{display:flex;flex-wrap:wrap;gap:8px}.result-winners button.selected{background:var(--gold);color:#17101b}.entry-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.entry-row select{flex:1}.entry-row input{width:70px}
+main{max-width:1200px}.dashboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}.metric{background:#211829;border:1px solid #49345a;border-radius:12px;padding:16px}.metric strong{display:block;color:var(--gold);font-size:28px}.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0}.filters input{margin:0}.event-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.event-card{overflow:hidden;padding:0;margin:0;border-left:1px solid #49345a}.event-body{padding:18px}.art{width:100%;aspect-ratio:16/9;object-fit:contain;background:#211829;display:block}.art-placeholder{display:grid;place-items:center;color:var(--gold);font-size:26px;font-weight:bold;letter-spacing:3px;background:linear-gradient(135deg,#281038,#100d15)}.progress{height:7px;background:#392c43;border-radius:8px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--gold)}.status[data-state="completed"]{color:#86d7a0}.status[data-state="upcoming"]{color:#a9c9ff}.status[data-state="draft"]{color:var(--muted)}.status[data-state="cancelled"]{color:#f0a0a0}.event-section{margin:24px 0}.create-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.create-grid input,.create-grid textarea,.create-grid select{width:100%;margin:0}.create-grid label{display:grid;gap:6px}.detail-art{max-width:650px;margin:12px auto}.account-card{padding:12px}summary{cursor:pointer;color:var(--gold);font-weight:bold}#event-admin{background:var(--card);padding:18px;border-radius:12px} @media(max-width:600px){.filters>*{max-width:100%}.dashboard{grid-template-columns:repeat(2,1fr)}header a{position:static!important;display:block}}
 </style>
 <style>#mpw-universal{position:sticky;top:0;z-index:50;background:linear-gradient(110deg,#1b1425,#281334);border:0;border-bottom:1px solid #51415b;border-radius:0;margin:0;padding:16px 0 10px;text-align:left;color:#f5f0fa;font:15px system-ui,sans-serif}#mpw-universal .mpw-wrap{max-width:1100px;margin:auto;padding:0 16px}#mpw-universal .mpw-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#mpw-universal .mpw-brand{font-size:20px;font-weight:900;letter-spacing:3px;color:#d9b769}#mpw-universal .mpw-tag{font-size:10px;letter-spacing:2px}#mpw-universal .mpw-season{font-size:11px;color:#d9b769;border:1px solid #8c754b;border-radius:20px;padding:6px 10px}#mpw-universal nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:thin}#mpw-universal nav a{position:static;display:block;flex:none;border:1px solid #66536f;border-radius:24px;padding:9px 12px;color:#f5f0fa;text-decoration:none;font-size:12px;font-weight:400;white-space:nowrap}#mpw-universal nav a[aria-current=page]{background:#d9b769;color:#17101e;font-weight:700}#mpw-universal nav a:focus-visible{outline:2px solid #fff}</style></head>
 <body>
-
-<header id="mpw-universal"><div class="mpw-wrap"><div class="mpw-head"><div><div class="mpw-brand">MPW ENGAGED</div><div class="mpw-tag">MANTRA PRO WRESTLING</div></div><span class="mpw-season">SEASON 3</span></div><nav aria-label="Main navigation"><a href="index.html">News &amp; Promos</a><a href="events.html">Match Cards</a><a href="rankings.html">Rankings</a><a href="index.html?view=roster">Roster</a><a href="championships.html" aria-current="page">Championship History</a><a href="match-history.html">Match Type History</a><a href="tournaments.html">Tournaments</a><a href="extra-info.html">Extra MPW Info</a></nav></div></header>
+<header id="mpw-universal"><div class="mpw-wrap"><div class="mpw-head"><div><div class="mpw-brand">MPW ENGAGED</div><div class="mpw-tag">MANTRA PRO WRESTLING</div></div><span class="mpw-season">SEASON 3</span></div><nav aria-label="Main navigation"><a href="index.html">News &amp; Promos</a><a href="events.html" aria-current="page">Match Cards</a><a href="rankings.html">Rankings</a><a href="index.html?view=roster">Roster</a><a href="championships.html">Championship History</a><a href="match-history.html">Match Type History</a><a href="tournaments.html">Tournaments</a><a href="extra-info.html">Extra MPW Info</a></nav></div></header>
 
 <main>
- <div class="card">
-  <div class="flex">
-   <div>
-    <b>Championship Database</b>
-    <div id="authStatus" class="small">Checking login...</div>
-   </div>
-   <div class="auth" id="loginArea" hidden>
-    <input id="email" type="email" placeholder="Admin email">
-    <input id="password" type="password" placeholder="Password">
-    <button id="loginBtn">Sign In</button>
-   </div>
-   <button id="logoutBtn" hidden>Sign Out</button>
-  </div>
-  <div id="systemStatus" class="notice">
-   Connecting to Firebase...
-  </div>
- </div>
+  <section class="account-card">
+    <div class="account-heading">
+      <h2>Account Access</h2>
+      <span id="account-status" class="account-status">
+        Checking account...
+      </span>
+    </div>
 
- <div class="flex">
-  <div>
-   <h1>🏆 Championships</h1>
-   <p>Prestige • Lineage • Records • History</p>
-  </div>
-  <button id="addTitle" class="primary admin" hidden>
-   + Championship
-  </button>
- </div>
+    <div id="signed-out-panel" hidden>
+      <p class="muted">
+        Sign in to manage MPW events.
+        Public match cards are available without an account.
+      </p>
+      <form id="login-form">
+        <input id="login-email" type="email"
+          placeholder="Email Address"
+          autocomplete="username" required>
+        <input id="login-password" type="password"
+          placeholder="Password"
+          autocomplete="current-password" required>
+        <button id="sign-in-btn" class="gold-button"
+          type="submit">Sign In</button>
+      </form>
+    </div>
 
- <div id="promotionTabs" class="tabs"></div>
- <div id="ranking"></div>
- <div class="flex"><h2>Championships</h2><button id="reorderTitles" hidden>Reorder Championships</button></div><div id="selector" class="tabs"></div>
- <div id="content"></div>
+    <div id="signed-in-panel" hidden>
+      <p id="account-email" class="muted"></p>
+      <button id="sign-out-btn" class="purple-button"
+        type="button">Sign Out</button>
+    </div>
+    <p id="auth-message" class="muted"></p>
+  </section>
+
+  <section>
+    <h2>Event Hub</h2>
+    <p class="muted">MPW and independent HFE shows and match cards</p>
+    <label>Show filter <select id="show-filter"><option value="all">All Shows</option><option>Engage</option><option>PLE</option><option>HFE</option><option value="other">Other</option></select></label>
+    <div id="dashboard" class="dashboard"></div><div class="filters"><label>Status <select id="status-filter"><option value="active">Active events</option><option value="all">All events</option><option value="upcoming">Upcoming</option><option value="progress">In progress / ready</option><option value="completed">Archive</option><option value="draft">Drafts</option><option value="cancelled">Cancelled</option></select></label><label>Season <select id="season-filter"><option value="all">All seasons</option></select></label><input id="event-search" placeholder="Search events" type="search"><label>Sort <select id="event-sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></label></div><div id="event-list">Loading events...</div>
+  </section>
+
+  <section id="event-drafts" hidden>
+    <h2>My Event Drafts</h2>
+    <div id="draft-list">Loading drafts...</div>
+  </section>
+
+  <section id="event-details" hidden>
+    <div class="event-details-header">
+      <h2 id="selected-event-title">Event Details</h2>
+      <button id="close-event-btn" class="purple-button"
+        type="button">✕ Close Match Card</button>
+    </div>
+
+    <div id="detail-art" class="detail-art"></div><p id="selected-event-info"></p><div id="detail-progress"></div>
+    <p id="selected-event-description" class="muted"></p>
+    <p id="selected-event-status" class="status"></p>
+
+    <div id="event-management-controls" hidden><button id="finalize-event" class="gold-button">Finalize Event</button><button id="reopen-event" class="purple-button">Reopen Event</button><button id="cancel-event" class="danger-button">Cancel Event</button>
+      <button id="edit-event-btn" class="gold-button"
+        type="button">Edit Event</button>
+      <button id="delete-event-btn" class="danger-button"
+        type="button">Delete Event</button>
+    </div>
+
+    <div id="event-edit-panel" hidden>
+      <h3>Edit Event Information</h3>
+      <form id="event-edit-form">
+        <label>Event Name
+          <input id="edit-event-title" required>
+        </label>
+        <label>Event Type
+          <input id="edit-event-type" required>
+        </label>
+        <label>Event Date
+          <input id="edit-event-date" type="date" required>
+        </label>
+        <label>Event Location
+          <input id="edit-event-location">
+        </label>
+        <label>Season (optional for existing events)<input id="edit-season" type="number" min="1"></label><label>Replace artwork<input id="edit-art" type="file" accept="image/png,image/jpeg,image/webp"></label><label><span>Remove artwork <input id="remove-art" type="checkbox"></span></label><label>Event Description
+          <textarea id="edit-event-description"></textarea>
+        </label>
+        <div class="controls">
+          <button id="save-event-btn" class="gold-button"
+            type="submit">Save Changes</button>
+          <button id="cancel-event-edit-btn"
+            class="purple-button" type="button">
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div id="publishing-controls" hidden>
+      <button id="publish-event-btn" class="gold-button"
+        type="button">Publish Event</button>
+      <button id="unpublish-event-btn" class="purple-button"
+        type="button" hidden>Unpublish Event</button>
+    </div>
+
+    <h3>Match Card</h3>
+    <div id="selected-event-matches">
+      No matches added yet.
+    </div>
+
+    <div id="match-booking-section" hidden>
+      <h3>Book a Match</h3>
+      <input id="match-name" placeholder="Match Name">
+      <div class="v2panel"><label>Number of competitors <select id="match-count"></select></label><label>Match format <select id="match-format"></select></label><label>Match type <select id="match-type"></select></label><input id="custom-type" placeholder="Custom match type" hidden><label>Match stakes <select id="match-stakes"><option>Non-title</option><option>Championship</option><option>#1 Contender</option><option>Cash In Briefcase</option><option>Tournament</option><option>Custom Stakes</option></select></label><div id="title-picker" hidden><label>Championship <select id="title-choice"></select></label><button id="add-title" class="purple-button" type="button">+ Add championship</button><div id="selected-titles"></div></div><div id="tournament-picker" hidden><label>Tournament <select id="tournament-choice"></select></label><label>Bracket matchup <select id="round-choice"></select></label></div><p id="stakes-message" class="muted"></p><input id="stakes-detail" placeholder="Optional stakes notes / legacy details"><div id="rumble-settings" hidden><label>Entry order <select id="rumble-mode"><option value="random">Completely random</option><option value="tail">Fixed 1–19, random 20–30</option><option value="middle">Fixed 1–19 and 30</option><option value="fixed">Fully predetermined</option><option value="custom">Custom locks</option></select></label></div></div>
+      <input id="match-order" type="number" min="1"
+        placeholder="Match Order (1 = Opener)">
+      <label id="season-label">MPW Season <input id="match-season" type="number" min="1" value="3"></label>
+      <div id="booking-sides"></div>
+      <button hidden id="add-side" class="purple-button" type="button">+ Add Side</button>
+      <button id="cancel-match-edit" class="purple-button" type="button" hidden>Cancel Edit</button>
+      <button id="add-match-btn" class="gold-button"
+        type="button">Add Match</button>
+    </div>
+  </section>
+
+  <section id="event-admin" hidden>
+    <details id="create-panel"><summary>+ Create Event</summary><div class="create-grid"><label>Season<input id="event-season" type="number" min="1" value="3"></label><label>Event artwork<input id="event-art" type="file" accept="image/png,image/jpeg,image/webp"></label>
+    <input id="event-title" placeholder="Event Name">
+    <select id="event-type"><option value="">Select Show Type</option><option>Engage</option><option>PLE</option><option>HFE</option></select>
+    <p id="hfe-create-note" class="muted" hidden>Independent HFE show — custom name, no MPW statistical credit.</p>
+    <input id="event-date" type="date">
+    <input id="event-location"
+      placeholder="Event Location">
+    <textarea id="event-description"
+      placeholder="Event Description"></textarea>
+    <button id="create-event-btn" class="gold-button"
+      type="button">Create Event</button></div></details>
+  </section>
 </main>
-
-<dialog id="modal">
- <h2 id="modalTitle"></h2>
- <div id="modalBody"></div>
- <div class="actions">
-  <button class="primary" id="saveBtn">Save to Firebase</button>
-  <button id="cancelBtn">Cancel</button>
- </div>
-</dialog>
 
 <script type="module">
 import {initializeApp} from
- "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
 
 import {
- getFirestore,collection,doc,getDoc,getDocs,
- setDoc,updateDoc,query,where,runTransaction,writeBatch
+  getFirestore,collection,query,where,getDocs,
+  addDoc,doc,getDoc,deleteDoc,updateDoc,writeBatch,runTransaction
 } from
- "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
 import {
- getAuth,onAuthStateChanged,
- signInWithEmailAndPassword,signOut
+  getAuth,onAuthStateChanged,
+  signInWithEmailAndPassword,signOut
 } from
- "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+"https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
 
-const firebaseConfig={
- apiKey:"AIzaSyB44fs1SVXQ0qEubJKO5OPM2b-5l_c0ViA",
- authDomain:"mpw-engaged.firebaseapp.com",
- projectId:"mpw-engaged",
- storageBucket:"mpw-engaged.firebasestorage.app",
- messagingSenderId:"133272625859",
- appId:"1:133272625859:web:d1e09eaf1b4613172a7876"
+const firebaseConfig = {
+  apiKey:"AIzaSyB44fs1SVXQ0qEubJKO5OPM2b-5l_c0ViA",
+  authDomain:"mpw-engaged.firebaseapp.com",
+  projectId:"mpw-engaged",
+  storageBucket:"mpw-engaged.firebasestorage.app",
+  messagingSenderId:"133272625859",
+  appId:"1:133272625859:web:d1e09eaf1b4613172a7876"
 };
 
 const app=initializeApp(firebaseConfig);
 const db=getFirestore(app);
 const auth=getAuth(app);
+const el=id=>document.getElementById(id);
+const isHFE=event=>String(event?.type||"").trim().toLowerCase()==="hfe";
+const showCategory=event=>{const t=String(event?.type||"").trim().toLowerCase();return t==="hfe"?"HFE":t==="engage"||t==="mpw engage"?"Engage":t==="ple"||t==="mpw ple"?"PLE":"other";};
+const matchesFilter=event=>el("show-filter").value==="all"||el("show-filter").value===showCategory(event);
+el("show-filter").onchange=()=>refreshEventLists();
+el("event-type").onchange=()=>{el("hfe-create-note").hidden=el("event-type").value!=="HFE";};
 
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(
- /[&<>"']/g,
- c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])
-);
-const uid=()=>crypto.randomUUID();
-const num=v=>Number(v)||0;
+let selectedEventId=null;
+let selectedEventStatus=null;
+let selectedEventData=null;
+let isAdmin=false;
+let authVersion=0;
+let eventViewVersion=0;
+let reorderingMatches=false;
+let savingStatus=false;
+let deletingEvent=false;
 
-let titles=[];
-let selected="mpw";
-let promotion="MPW";
-const titlePromotion=t=>t.promotion==="HFE"||String(t.id).startsWith("hfe-")?"HFE":"MPW";
-const eventPromotion=e=>String(e.type||"").trim().toLowerCase()==="hfe"?"HFE":e.countsTowardMPW===false?"Excluded":"MPW";
-const defaultOrder=['mpw','heavyweight','light-heavyweight','intercontinental','united-states','tag-team','trios','north-american','television','hardcore','womens','hfe-main','hfe-ultraviolent','hfe-impact','hfe-havok-tag'];
-const orderOf=t=>Number.isFinite(t.displayOrder)?t.displayOrder:(defaultOrder.includes(t.id)?1000+defaultOrder.indexOf(t.id):2000);
-const visibleTitles=()=>titles.filter(t=>titlePromotion(t)===promotion).sort((a,b)=>orderOf(a)-orderOf(b)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
-let tab="lineage";
-let admin=false;
-let loading=true;
-
-const knownNames=[
- ["mpw","MPW Championship"],
- ["heavyweight","Heavyweight Championship"],
- ["united-states","United States Championship"],
- ["intercontinental","Intercontinental Championship"],
- ["light-heavyweight","Light Heavyweight Championship"],
- ["television","Television Championship"],
- ["north-american","North American Championship"],
- ["hardcore","Hardcore Championship"],
- ["tag-team","Tag Team Championship"],
- ["trios","Trios Championships"],
- ["womens","Women's Championship"],
- ["hfe-main","HFE Championship"],
- ["hfe-ultraviolent","HFE Ultraviolent Championship"],
- ["hfe-impact","HFE Impact Championship"],
- ["hfe-havok-tag","HFE Havok Tag Team Championships"]
-];
-
-function emptyTitle(id,name){
- return {
-  id,name,promotion:id.startsWith("hfe-")?"HFE":"MPW",status:"Active",prestige:0,
-  champion:"",members:"",image:"",notes:"",
-  reigns:[],matches:[],log:[],prestigeHistory:[]
- };
+function setAuthMessage(message) {
+  el("auth-message").textContent=message;
 }
 
-function normalize(id,data){
- return {
-  ...emptyTitle(id,data.name||id),
-  ...data,id,
-  reigns:Array.isArray(data.reigns)?data.reigns:[],
-  matches:Array.isArray(data.matches)?data.matches:[],
-  log:Array.isArray(data.log)?data.log:[],
-  prestigeHistory:Array.isArray(data.prestigeHistory)
-   ?data.prestigeHistory:[]
- };
+function closeEvent() {
+  resetBooking();
+  eventViewVersion++;
+  selectedEventId=null;
+  selectedEventStatus=null;
+  selectedEventData=null;
+  selectedProgress=null;
+  el("event-details").hidden=true;
+  el("event-edit-panel").hidden=true;
+  el("selected-event-matches").textContent="";
 }
 
-function current(){
- return titles.find(t=>t.id===selected);
+el("close-event-btn").onclick=closeEvent;
+
+function sortMatches(docs) {
+  return [...docs].sort((a,b)=>{
+    const difference=
+      (Number(b.data().order)||0)-
+      (Number(a.data().order)||0);
+    if(difference)return difference;
+    const aDate=a.data().createdAt||"";
+    const bDate=b.data().createdAt||"";
+    return aDate.localeCompare(bDate)||
+      a.id.localeCompare(b.id);
+  });
 }
 
-function message(s){
- $("systemStatus").textContent=s;
+function makeButton(text,className,action) {
+  const button=document.createElement("button");
+  button.textContent=text;
+  button.className=className;
+  button.type="button";
+  button.addEventListener("click",action);
+  return button;
 }
 
-function stars(n){
- let s="";
- for(let i=1;i<=5;i++){
-  s+=n>=i?"★":n>=i-.5?"⯪":"☆";
- }
- return s;
+function renderEventDetails() {
+  if(!selectedEventData)return;
+  const event=selectedEventData;
+  el("selected-event-title").textContent=
+    event.title||"Untitled Event";
+  el("selected-event-info").textContent=
+    `${event.type||"Event"} | `+
+    `${event.date||"Date TBD"} | `+
+    `${event.location||"Location TBD"}`;
+  el("selected-event-description").textContent=
+    event.description||"";
+  el("selected-event-status").textContent=
+    selectedEventStatus==="published"
+      ?(isHFE(event)?"PUBLISHED — Independent HFE Event":"PUBLISHED — Official MPW Event")
+      :"DRAFT — Not Publicly Announced";
+  el("detail-art").replaceChildren(art(event));el("detail-progress").replaceChildren(progressNode(selectedProgress));el("selected-event-status").textContent=groups[stateOf(event,selectedProgress)];el("season-label").hidden=isHFE(event);
+  updateManagementControls();
 }
 
-function button(label,fn){
- return `<button class="admin" data-action="${fn}">${label}</button>`;
+function updateManagementControls() {
+  const canManage=isAdmin&&selectedEventId!==null;
+  el("event-management-controls").hidden=!canManage;
+  el("publishing-controls").hidden=!canManage;
+  el("match-booking-section").hidden=!canManage||locked();el("finalize-event").hidden=!canManage||locked()||stateOf(selectedEventData,selectedProgress)!=="ready";el("reopen-event").hidden=!canManage||!locked();el("cancel-event").hidden=!canManage||locked()||!selectedProgress||selectedProgress.done>0;el("delete-event-btn").hidden=locked();
+  el("publish-event-btn").hidden=
+    !canManage||locked()||selectedEventStatus!=="draft";
+  el("unpublish-event-btn").hidden=
+    !canManage||locked()||selectedEventStatus!=="published"||!selectedProgress||selectedProgress.done>0;
 }
 
-async function load(){
- loading=true;
- message("Loading championships from Firebase...");
- try{
-  const snapshot=await getDocs(collection(db,"championships"));
-  const found=snapshot.docs.map(d=>normalize(d.id,d.data()));
-  const ids=new Set(found.map(x=>x.id));
+async function openEvent(eventId) {
+  resetBooking();
+  const version=++eventViewVersion;
+  selectedEventId=eventId;
+  selectedEventStatus=null;
+  selectedEventData=null;
+  selectedProgress=null;
+  el("event-details").hidden=false;
+  el("event-edit-panel").hidden=true;
+  el("event-management-controls").hidden=true;
+  el("publishing-controls").hidden=true;
+  el("match-booking-section").hidden=true;
+  el("selected-event-title").textContent="Loading event...";
+  el("selected-event-matches").textContent="";
 
-  // Missing titles are displayed as unsaved placeholders.
-  // They are not written to Firebase automatically.
-  titles=[
-   ...found,
-   ...knownNames.filter(x=>!ids.has(x[0]))
-    .map(x=>emptyTitle(x[0],x[1]))
-  ];
+  try {
+    const snapshot=await getDoc(doc(db,"events",eventId));
+    if(version!==eventViewVersion)return;
+    if(!snapshot.exists())throw Error("Event not found.");
 
-  if(!visibleTitles().some(x=>x.id===selected)){
-   selected=visibleTitles()[0]?.id||"";
+    const event=snapshot.data();
+    if(event.publicationStatus!=="published"&&!isAdmin) {
+      throw Error("This event is not public.");
+    }
+
+    selectedEventData=event;
+    selectedEventStatus=event.publicationStatus;
+    renderEventDetails();
+    await loadMatches(eventId);
+    if(isAdmin&&!locked()){el("match-season").value=event.season||3;await startBooking();}
+
+    if(version===eventViewVersion) {
+      el("event-details").scrollIntoView({
+        behavior:"smooth",block:"start"
+      });
+    }
+  } catch(error) {
+    if(version!==eventViewVersion)return;
+    closeEvent();
+    alert("Unable to open event: "+error.message);
   }
-
-  message("Connected to Firebase. Championship records loaded.");
- }catch(e){
-  console.error(e);
-  message("Firebase loading failed: "+e.message);
-  titles=[];
- }
- loading=false;
- render();
 }
 
-async function saveTitle(t){
- if(!admin){
-  alert("Only active MPW admins can edit championships.");
-  return false;
- }
- try{
-  message("Saving to Firebase...");
-  const ref=doc(db,"championships",t.id);
-  const existing=await getDoc(ref);
-
-  const payload={...t};
-  delete payload.id;
-
-  if(existing.exists()){
-   await updateDoc(ref,payload);
-  }else{
-   await setDoc(ref,payload);
+let eventCache=[], listVersion=0, selectedProgress=null;
+const groups={upcoming:"Upcoming Events",overdue:"Awaiting Results",progress:"Resulting in Progress",ready:"Ready to Finalize",completed:"Event Archive",draft:"Draft Events",cancelled:"Cancelled Events",unknown:"Status Unavailable"};
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function progressOf(docs){return {total:docs.length,done:docs.filter(d=>d.data().completed===true).length,seasons:[...new Set(docs.map(d=>d.data().season).filter(x=>Number(x)>0).map(String))]};}
+function stateOf(e,p){if(!e)return "unknown";if(e.lifecycle==="cancelled")return "cancelled";if(e.publicationStatus!=="published")return "draft";if(!p)return "unknown";if(p.total&&p.done===p.total)return e.lifecycle==="completed"?"completed":"ready";if(p.done)return "progress";return e.date&&e.date<today()?"overdue":"upcoming";}
+function art(e){const valid=typeof e.artwork==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(e.artwork);const x=document.createElement(valid?"img":"div");x.className="art"+(valid?"":" art-placeholder");if(valid){x.src=e.artwork;x.alt=(e.title||"Event")+" artwork";x.loading="lazy";}else x.textContent=isHFE(e)?"HFE":"MPW";return x;}
+function progressNode(p){const x=document.createElement("div");if(!p){x.textContent="Match progress unavailable";return x;}const t=document.createElement("small");t.textContent=`${p.done} / ${p.total} matches resulted`;const bar=document.createElement("div");bar.className="progress";const fill=document.createElement("span");fill.style.width=(p.total?100*p.done/p.total:0)+"%";bar.append(fill);x.append(t,bar);return x;}
+function makeEventCard(item){const {id,e,p}=item,state=stateOf(e,p),card=document.createElement("article"),body=document.createElement("div");card.className="event-card";body.className="event-body";card.append(art(e),body);const h=document.createElement("h3");h.textContent=e.title||"Untitled Event";const info=document.createElement("p");info.className="muted";info.textContent=[e.type,e.date,e.location,e.season?`Season ${e.season}`:p?.seasons?.length?`Season ${p.seasons.join(", ")}`:null].filter(Boolean).join(" • ");const status=document.createElement("p");status.className="status";status.dataset.state=state;status.textContent=groups[state];if(state==="upcoming"&&e.date){const days=Math.round((Date.parse(e.date)-Date.parse(today()))/86400000);if(days>=0)status.textContent+=days===0?" • Today":` • ${days} days away`;}body.append(h,info,status,progressNode(p),makeButton(isAdmin?"Manage Event":"View Match Card","gold-button",()=>openEvent(id)));return card;}
+function renderLists(){const list=el("event-list"),dash=el("dashboard"),filter=el("status-filter").value,search=el("event-search").value.toLowerCase(),season=el("season-filter").value;list.replaceChildren();dash.replaceChildren();const visible=eventCache.filter(({e})=>matchesFilter(e));for(const [label,states] of [["Drafts",["draft"]],["Upcoming",["upcoming","overdue"]],["In progress",["progress","ready"]],["Completed",["completed"]]]){if(label==="Drafts"&&!isAdmin)continue;const m=document.createElement("div");m.className="metric";const n=document.createElement("strong");n.textContent=visible.filter(({e,p})=>states.includes(stateOf(e,p))).length;m.append(n,label);dash.append(m);}const rows=visible.filter(({e,p})=>`${e.title||""} ${e.location||""}`.toLowerCase().includes(search)&&(season==="all"||String(e.season)===season||(!e.season&&p?.seasons.includes(season)))).sort((a,b)=>(el("event-sort").value==="old"?1:-1)*String(a.e.date||"").localeCompare(String(b.e.date||"")));for(const [key,label] of Object.entries(groups)){if(filter!=="all"&&!(filter==="active"&&!['completed','cancelled'].includes(key))&&!(filter==="progress"&&["progress","ready","overdue"].includes(key))&&filter!==key)continue;const items=rows.filter(({e,p})=>stateOf(e,p)===key);if(!items.length)continue;const section=document.createElement("div"),h=document.createElement("h3"),grid=document.createElement("div");section.className="event-section";grid.className="event-grid";h.textContent=label;for(const item of items)grid.append(makeEventCard(item));section.append(h,grid);list.append(section);}if(!list.children.length)list.textContent="No events match these filters.";}
+async function refreshEventLists(){const v=++listVersion,a=authVersion;el("event-list").textContent="Loading events…";try{const published=await getDocs(query(collection(db,"events"),where("publicationStatus","==","published")));const drafts=isAdmin?await getDocs(query(collection(db,"events"),where("publicationStatus","==","draft"))):null;const rows=await Promise.all([...published.docs,...(drafts?.docs||[])].map(async d=>{let p=null;try{p=progressOf((await getDocs(collection(db,"events",d.id,"matches"))).docs);}catch(err){console.warn(err);}return {id:d.id,e:d.data(),p};}));if(v!==listVersion||a!==authVersion)return;eventCache=rows;const old=el("season-filter").value;const seasons=[...new Set(rows.flatMap(({e,p})=>e.season?[String(e.season)]:p?.seasons||[]))].sort((a,b)=>Number(a)-Number(b));el("season-filter").replaceChildren(new Option("All seasons","all"),...seasons.map(x=>new Option("Season "+x,x)));if(seasons.includes(old))el("season-filter").value=old;renderLists();}catch(e){if(v===listVersion&&a===authVersion){eventCache=[];el("dashboard").replaceChildren();el("event-list").textContent="Unable to load events: "+e.message;}}}
+async function loadEvents(){await refreshEventLists();}async function loadDrafts(){el("event-drafts").hidden=true;}
+for(const id of ["show-filter","status-filter","season-filter","event-sort"])el(id).onchange=renderLists;el("event-search").oninput=renderLists;
+async function readArtwork(input){const f=input.files[0];if(!f)return null;if(!["image/jpeg","image/png","image/webp"].includes(f.type)||f.size>20*1024*1024)throw Error("Choose a PNG, JPG or WebP under 20 MB.");const bitmap=await createImageBitmap(f);try{const c=document.createElement("canvas"),scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*scale));c.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=c.getContext("2d");ctx.fillStyle="#100d15";ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(bitmap,0,0,c.width,c.height);for(let q=.85;q>=.2;q-=.1){const data=c.toDataURL("image/jpeg",q);if(data.length<350000)return data;}throw Error("Artwork too large after compression.");}finally{bitmap.close();}}
+function locked(){return ["completed","cancelled"].includes(selectedEventData?.lifecycle);}
+// Apply linked championship results atomically with event finalization.
+async function finalizeWithTitles(id, docs){
+ const er=doc(db,"events",id), refs=docs.map(d=>d.ref);
+ const key=x=>String(x||"").trim().toLowerCase();
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ return runTransaction(db,async tx=>{
+  const es=await tx.get(er), ms=await Promise.all(refs.map(r=>tx.get(r)));
+  const e=es.data();if(!es.exists()||e.publicationStatus!=="published"||["completed","cancelled"].includes(e.lifecycle)||!ms.length||ms.some(m=>!m.exists()||m.data().completed!==true))throw Error("Event changed. Refresh before finalizing.");
+  const matches=ms.map(m=>({id:m.id,...m.data()})).sort((a,b)=>Number(a.order)-Number(b.order));
+  const titleMatches=matches.filter(m=>m.stakes==="Championship");
+  const ids=[...new Set(titleMatches.flatMap(m=>m.championshipIds||[]))];
+  const snapshots=await Promise.all(ids.map(t=>tx.get(doc(db,"championships",t))));
+  const titles=new Map(snapshots.map(t=>[t.id,t.exists()?t.data():null]));
+  const changed=new Set(), issues=[];let applied=0;
+  for(const m of titleMatches){
+   if(!m.championshipIds?.length){issues.push((m.name||m.id)+": no linked championship ID; use manual import.");continue;}
+   for(const tid of new Set(m.championshipIds)){
+    const t=titles.get(tid), label=(t?.name||tid)+" — "+(m.name||m.id);
+    const skip=reason=>issues.push(label+": "+reason);
+    if(!t){skip("championship not initialized");continue;}
+    const hfe=t.promotion==="HFE"||tid.startsWith("hfe-");
+    if(hfe!==isHFE(e)||(!hfe&&(e.countsTowardMPW===false||m.countsTowardMPW===false))){skip("promotion mismatch");continue;}
+    t.matches=Array.isArray(t.matches)?t.matches:[];t.reigns=Array.isArray(t.reigns)?t.reigns:[];t.log=Array.isArray(t.log)?t.log:[];
+    const prior=t.matches.find(x=>x.sourceEventId===id&&x.sourceMatchId===m.id);
+    if(prior){if(prior.sourceResultType!==m.resultType||!same(prior.sourceWinnerIds||[],m.winnerIds||[])||(prior.sourceSides&&!same(prior.sourceSides,m.sides||[])))skip("previous import differs; reconcile manually");continue;}
+    if(issues.some(x=>x.startsWith((t.name||tid)+" — "))){skip("earlier result needs review");continue;}
+    if(!e.date||t.matches.some(x=>x.sourceDate&&x.sourceDate>e.date)||t.matches.some(x=>!x.sourceEventId)){skip("historical or manual history requires reconciliation");continue;}
+    const sides=m.sides||[], winner=sides.find(x=>x.memberIds?.length&&x.memberIds.length===m.winnerIds?.length&&x.memberIds.every(y=>m.winnerIds.includes(y)));
+    if(sides.some(x=>!x.memberIds?.length||x.memberIds.includes("__mystery__"))||m.resultType!=="win"||!winner?.label||!["Pinfall","Submission","Retrieve championship","Knockout","Escape"].includes(m.resultDetails?.finish)){skip("ambiguous result or finish; review manually");continue;}
+    const entering=t.status==="Vacant"?"VACANT":t.champion||"", last=t.reigns.at(-1);
+    if(t.status!=="Vacant"&&(t.status!=="Active"||!entering||!last||key(last.name)!==key(entering)||!sides.some(x=>key(x.label)===key(entering)))){skip("current champion or lineage needs verification");continue;}
+    if(t.status==="Vacant"&&t.champion){skip("vacancy conflicts with current champion");continue;}
+    const outcome=t.status==="Vacant"?"Vacant Title Won":key(winner.label)===key(entering)?"Successful Defense":"Title Changed";
+    const source={sourceEventId:id,sourceMatchId:m.id};
+    if(outcome==="Successful Defense")last.defenses=(Number(last.defenses)||0)+1;
+    else{t.reigns.push({id:crypto.randomUUID(),name:winner.label,members:winner.memberNames?.length>1?winner.memberNames.join(", "):"",defenses:0,event:e.title||"Untitled Event",months:0,type:m.type||"",notes:"Automatically recorded at event finalization. Months held maintained manually.",...source});t.champion=winner.label;t.members=t.reigns.at(-1).members;t.status="Active";}
+    const entry={id:crypto.randomUUID(),...source,sourceResultType:m.resultType,sourceWinnerIds:m.winnerIds||[],sourceSides:sides,sourceDate:e.date,format:m.format||"",event:e.title||"Untitled Event",participants:sides.map(x=>x.label||"").join(" vs "),entering,type:m.type||"",winner:winner.label,outcome,notes:"Automatically recorded at event finalization."};
+    t.matches.push(entry);t.log.unshift({id:crypto.randomUUID(),...source,event:entry.event,type:outcome,people:entry.participants,description:"Automatic title result: "+winner.label});changed.add(tid);applied++;
+   }
   }
-
-  message("Saved successfully to Firebase.");
-  await load();
-  return true;
- }catch(e){
-  console.error(e);
-  message("Save failed: "+e.message);
-  alert("Firebase save failed: "+e.message);
-  return false;
- }
-}
-
-function rank(){
- return visibleTitles().sort(
-  (a,b)=>num(b.prestige)-num(a.prestige)
-   ||a.name.localeCompare(b.name)
- );
-}
-
-function render(){
- $("addTitle").hidden=!admin;
- $("reorderTitles").hidden=!admin||loading||!visibleTitles().length;
- $("promotionTabs").innerHTML=["MPW","HFE"].map(p=>`<button data-promotion="${p}" class="${promotion===p?"active":""}">${p} Championships</button>`).join("");
-
- $("ranking").innerHTML=`
- <div class="card">
-  <div class="flex">
-   <h2>⭐ ${promotion} Championship Prestige Rankings</h2>
-   <span class="small">Current ratings</span>
-  </div>
-  ${rank().map((t,i)=>`
-   <div class="record flex">
-    <span>${i+1}. ${esc(t.name)}</span>
-    <span class="gold">
-     ${stars(num(t.prestige))}
-     ${num(t.prestige).toFixed(1)}
-    </span>
-   </div>
-  `).join("")}
- </div>`;
-
- $("selector").innerHTML=visibleTitles().map(t=>`
-  <button class="${t.id===selected?"active":""}"
-   data-select="${esc(t.id)}">${esc(t.name)}</button>
- `).join("");
-
- const t=current();
- if(!t){
-  $("content").innerHTML="<p>No championship data available.</p>";
-  return;
- }
-
- const status=["Active","Vacant","Inactive"].includes(t.status)
-  ?t.status:"Active";
-
- const adminActions=admin?`
-  <div class="actions">
-   ${button("Edit Championship","title")}
-   ${button("Adjust Prestige","prestige")}
-   ${button("Add Reign","reign")}
-    ${button("Review / Import Event Results","import")+button("Check Imported Results","audit")}
-  </div>`:"";
-
- const image=t.image
-  ?`<img class="belt" src="${esc(t.image)}" alt="Championship belt">`
-  :`<div class="belt placeholder">🏆 ${esc(t.name)}</div>`;
-
- const hero=`
- <div class="card">
-  <div class="flex">
-   <h2>${esc(t.name)}</h2>
-   <span class="pill">
-    <span class="dot ${status}"></span>${status}
-   </span>
-  </div>
-  <div class="hero">
-   <div>${image}</div>
-   <div>
-    <div class="small">CURRENT CHAMPION</div>
-    <h2>${esc(status==="Vacant"?"VACANT":
-     t.champion||"Not entered")}</h2>
-    ${t.members?`<p>${esc(t.members)}</p>`:""}
-    <div class="stars">${stars(num(t.prestige))}</div>
-    <div class="small">
-     Championship Prestige: ${num(t.prestige).toFixed(1)}/5
-    </div>
-    ${adminActions}
-   </div>
-  </div>
- </div>`;
-
- const tabs=[
-  ["lineage","Title Lineage"],
-  ["matches","Title Match History"],
-  ["records","Records"],
-  ["log","Event Log"],
-  ["notes","Notes"]
- ];
-
- $("content").innerHTML=hero+`
- <div class="tabs">
- ${tabs.map(x=>`
-  <button class="${tab===x[0]?"active":""}"
-   data-tab="${x[0]}">${x[1]}</button>
- `).join("")}
- </div>`+section(t);
-
- document.querySelectorAll(".admin").forEach(x=>{
-  x.hidden=!admin;
+  for(const tid of changed)tx.update(doc(db,"championships",tid),titles.get(tid));
+  tx.update(er,{lifecycle:"completed",championshipProcessing:{applied,issues,locked:changed.size>0||e.championshipProcessing?.locked===true}});
+  return {applied,issues};
  });
 }
+async function lifecycle(next){if(!isAdmin||!selectedEventId||savingStatus)return;const id=selectedEventId;savingStatus=true;try{const docs=(await getDocs(collection(db,"events",id,"matches"))).docs,p=progressOf(docs);if(next==="completed"&&(selectedEventStatus!=="published"||!p.total||p.done!==p.total))throw Error("Publish and result every match first.");if(next==="cancelled"&&p.done)throw Error("Cannot cancel an event with recorded results.");if(next==="active"&&selectedEventData?.championshipProcessing?.locked)throw Error("This event has automatic championship updates. Reopening is blocked until a safe correction workflow is available.");if(!confirm(next==="active"?"Reopen this event?":next==="completed"?"Finalize and archive this event? Eligible title results will update championships automatically. Verify that these are live results, not historical backfill.":"Cancel this event?"))return;if(next==="completed"){const r=await finalizeWithTitles(id,docs);alert("Event finalized. Championship results applied: "+r.applied+(r.issues.length?"\nManual review required:\n"+r.issues.join("\n"):""));}else await updateDoc(doc(db,"events",id),{lifecycle:next});if(selectedEventId===id)await openEvent(id);await refreshEventLists();}catch(e){alert(e.message);}finally{savingStatus=false;}}
 
-function section(t){
- if(tab==="lineage"){
-  return `<div class="card">
-   <div class="flex">
-    <h2>Championship Lineage</h2>
-    ${admin?button("+ Add Reign","reign"):""}
-   </div>
-   ${!t.reigns.length
-    ?`<p>No historical reigns entered yet.</p>`
-    :`<div class="scroll"><table>
-      <thead><tr>
-       <th>#</th><th>Champion / Team</th>
-       <th>Defenses</th><th>Event Won</th>
-       <th>Months</th><th>Match Type</th>
-       ${admin?"<th>Edit</th>":""}
-      </tr></thead>
-      <tbody>
-      ${[...t.reigns].reverse().map((r,i)=>`
-       <tr>
-        <td>${t.reigns.length-i}</td>
-        <td><b>${esc(r.name)}</b>
-         <div class="small">${esc(r.members||"")}</div>
-        </td>
-        <td>${esc(r.defenses)}</td>
-        <td>${esc(r.event)}</td>
-        <td>${esc(r.months)}</td>
-        <td>${esc(r.type)}</td>
-        ${admin?`<td><button data-edit-reign="${esc(r.id)}">
-         Edit</button></td>`:""}
-       </tr>
-      `).join("")}
-      </tbody></table></div>`}
-  </div>`;
- }
+el("finalize-event").onclick=()=>lifecycle("completed");el("reopen-event").onclick=()=>lifecycle("active");el("cancel-event").onclick=()=>lifecycle("cancelled");
+async function loadMatches(eventId) {
+  const version=eventViewVersion;
+  const list=el("selected-event-matches");
+  list.textContent="Loading matches...";
+  try {
+    const snapshot=await getDocs(
+      collection(db,"events",eventId,"matches")
+    );
+    if(version!==eventViewVersion||
+       selectedEventId!==eventId)return;
 
- if(tab==="records"){
-  const r=t.reigns;
-  const counts={},months={},defs={};
+    const matches=sortMatches(snapshot.docs);selectedProgress=progressOf(matches);renderEventDetails();const cached=eventCache.find(x=>x.id===eventId);if(cached){cached.p=selectedProgress;cached.e=selectedEventData;renderLists();}
+    try{await loadBookingRoster();}catch(e){console.warn(e);}
+    if(version!==eventViewVersion||selectedEventId!==eventId)return;
+    list.textContent="";
+    if(!matches.length) {
+      list.textContent="No matches added yet.";
+      return;
+    }
 
-  for(const x of r){
-   counts[x.name]=(counts[x.name]||0)+1;
-   months[x.name]=(months[x.name]||0)+num(x.months);
-   defs[x.name]=(defs[x.name]||0)+num(x.defenses);
-  }
+    matches.forEach((matchDoc,index)=>{
+      const match=matchDoc.data();
+      const card=document.createElement("article");
+      card.className="match-card";
+      const position=document.createElement("p");
+      position.className="position";
 
-  function leaders(obj){
-   const max=Math.max(0,...Object.values(obj));
-   return max?Object.keys(obj).filter(
-    k=>obj[k]===max
-   ).join(", ")+" — "+max:"Not available";
-  }
+      const order=Number(match.order);
+      const validOrder=
+        Number.isSafeInteger(order)&&order>=1;
+      const label=index===0&&matches.length>1
+        ?"MAIN EVENT"
+        :index===matches.length-1&&matches.length>1
+          ?"OPENER":"MATCH";
 
-  const longest=[...r].sort(
-   (a,b)=>num(b.months)-num(a.months)
-  )[0];
+      position.textContent=label+" — "+
+        (validOrder?"MATCH "+order:"ORDER NOT ASSIGNED");
+      card.appendChild(position);
 
-  const shortest=[...r].sort(
-   (a,b)=>num(a.months)-num(b.months)
-  )[0];
+      const heading=document.createElement("h4");
+      heading.textContent=match.name||"Unnamed Match";
+      card.appendChild(heading);
 
-  const mostDef=[...r].sort(
-   (a,b)=>num(b.defenses)-num(a.defenses)
-  )[0];
+      const type=document.createElement("p");
+      type.textContent=match.type||"Standard Match";
+      card.appendChild(type);
 
-  const ratings=[
-   num(t.prestige),
-   ...t.prestigeHistory.map(x=>num(x.rating))
-  ];
-
-  const cards=[
-   ["Recorded Reigns",r.length],
-   ["Recorded Title Matches",t.matches.length],
-   ["First Champion",r[0]?.name||"Unknown"],
-   ["Most Reigns",leaders(counts)],
-   ["Longest Reign",longest?
-    longest.name+" — "+longest.months+" months":"Unknown"],
-   ["Shortest Reign",shortest?
-    shortest.name+" — "+shortest.months+" months":"Unknown"],
-   ["Combined Months Leader",leaders(months)],
-   ["Career Defenses Leader",leaders(defs)],
-   ["Most Defenses in One Reign",mostDef?
-    mostDef.name+" — "+mostDef.defenses:"Unknown"],
-   ["Current Prestige",num(t.prestige).toFixed(1)+"/5"],
-   ["Highest Recorded Prestige",
-    Math.max(...ratings).toFixed(1)+"/5"]
-  ];
-
-  return `<div class="card">
-   <h2>Championship Records</h2>
-   <div class="grid">
-    ${cards.map(c=>`<div class="stat">
-     <div class="small">${esc(c[0])}</div>
-     <b>${esc(c[1])}</b>
-    </div>`).join("")}
-   </div>
-   <p class="small">
-    Calculated from recorded history only.
-    Missing historical matches are not assumed to be losses.
-   </p>
-  </div>`;
- }
-
- if(tab==="matches"){
-  return `<div class="card">
-   <div class="flex">
-    <h2>Title Match History</h2>
-    ${admin?button("+ Title Match","match"):""}
-   </div>
-   ${!t.matches.length
-    ?"<p>No title matches recorded yet.</p>"
-    :t.matches.map(m=>`
-     <div class="record">
-      <b>${esc(m.event||"Unknown Event")}</b>
-      <div>${esc(m.participants)}</div>
-      <div class="small">
-       Champion entering: ${esc(m.entering)}
-       • ${esc(m.format||"")} ${esc(m.type)}
-      </div>
-      <div class="gold">
-       Winner: ${esc(m.winner)} • ${esc(m.outcome)}
-      </div>
-      <p>${esc(m.notes)}</p>
-      ${admin?`<button data-edit-match="${esc(m.id)}">
-       Edit</button>`:""}
-     </div>
-    `).join("")}
-  </div>`;
- }
-
- if(tab==="log"){
-  return `<div class="card">
-   <div class="flex">
-    <h2>Championship Event Log</h2>
-    ${admin?button("+ Log Entry","log"):""}
-   </div>
-   ${!t.log.length
-    ?"<p>No championship events logged yet.</p>"
-    :t.log.map(e=>`
-     <div class="record">
-      <div class="flex">
-       <b>${esc(e.event||"Event not specified")}</b>
-       <span class="pill">${esc(e.type)}</span>
-      </div>
-      <p>${esc(e.description)}</p>
-      <div class="small">${esc(e.people)}</div>
-      ${admin?`<button data-edit-log="${esc(e.id)}">
-       Edit</button>`:""}
-     </div>
-    `).join("")}
-  </div>`;
- }
-
- return `<div class="card">
-  <h2>Championship Notes</h2>
-  <p style="white-space:pre-wrap">
-   ${esc(t.notes||"No notes yet.")}
-  </p>
-  ${admin?button("Edit Notes","notes"):""}
- </div>`;
-}
-
-function field(label,id,value="",type="text"){
- return `<label for="${id}">${label}</label>
- <input id="${id}" type="${type}" value="${esc(value)}">`;
-}
-
-function choice(label,id,options,value){
- return `<label for="${id}">${label}</label>
- <select id="${id}">
- ${options.map(o=>`<option value="${esc(o)}"
- ${o===value?"selected":""}>${esc(o)}</option>`).join("")}
- </select>`;
-}
-
-function val(id){
- return $(id).value.trim();
-}
-
-function openModal(title,body,onSave){
- if(!admin)return;
- $("modalTitle").textContent=title;
- $("modalBody").innerHTML=body;
- $("saveBtn").onclick=async()=>{
-  $("saveBtn").disabled=true;
-  try{await onSave()}
-  finally{$("saveBtn").disabled=false}
- };
- $("modal").showModal();
-}
-
-function closeModal(){
- $("modal").close();
-}
-
-function copyCurrent(){
- return structuredClone(current());
-}
-
-function editTitle(adding=false){
- const t=adding
-  ?{...emptyTitle(uid(),""),promotion}
-  :copyCurrent();
-
- openModal(
-  adding?"Add Championship":"Edit Championship",
-  field("Championship Name","fName",t.name)+
-  field("Belt Image URL","fImage",t.image)+
-  field("Current Champion / Team","fChampion",t.champion)+
-  field("Team Members","fMembers",t.members)+
-  choice("Status","fStatus",
-   ["Active","Vacant","Inactive"],t.status),
-  async()=>{
-   if(!val("fName")){
-    alert("Enter a championship name.");return;
-   }
-
-   t.name=val("fName");
-   t.image=val("fImage");
-   t.champion=val("fChampion");
-   t.members=val("fMembers");
-   t.status=val("fStatus");
-
-   if(await saveTitle(t)){
-    selected=t.id;
-    closeModal();
-    render();
-   }
-  }
- );
-}
-
-function editPrestige(){
- const t=copyCurrent();
-
- const ratings=Array.from(
-  {length:11},(_,i)=>i*.5
- );
-
- openModal("Adjust Championship Prestige",
-  `<p>This rating belongs to the championship,
-  not the current champion.</p>
-  <label>Prestige Rating</label>
-  <select id="fRating">
-   ${ratings.map(n=>`
-    <option value="${n}"
-     ${n===num(t.prestige)?"selected":""}>
-     ${n.toFixed(1)} / 5 stars
-    </option>
-   `).join("")}
-  </select>`+
-  field("Reason for Change","fReason")+
-  field("Event / Show (optional)","fEvent"),
-  async()=>{
-   const old=num(t.prestige);
-   const next=num(val("fRating"));
-
-   if(next===old){
-    closeModal();return;
-   }
-
-   const entry={
-    id:uid(),
-    event:val("fEvent"),
-    type:"Prestige Change",
-    description:val("fReason")||
-     `Prestige changed from ${old} to ${next} stars`,
-    people:"",
-    rating:next,
-    previousRating:old
-   };
-
-   t.prestige=next;
-   t.log.unshift(entry);
-   t.prestigeHistory.push({
-    id:entry.id,
-    rating:next,
-    previousRating:old,
-    event:entry.event,
-    reason:entry.description
-   });
-
-   if(await saveTitle(t))closeModal();
-  }
- );
-}
-
-function editReign(id){
- const t=copyCurrent();
- let r=t.reigns.find(x=>x.id===id);
- const adding=!r;
-
- if(!r){
-  r={
-   id:uid(),name:"",members:"",
-   defenses:0,event:"",months:0,type:"",notes:""
-  };
- }
-
- openModal(
-  adding?"Add Championship Reign":"Edit Championship Reign",
-  field("Champion / Team","fName",r.name)+
-  field("Team Members","fMembers",r.members)+
-  field("Successful Defenses","fDef",r.defenses,"number")+
-  field("Event Won","fEvent",r.event)+
-  field("Months Held (decimals allowed)","fMonths",
-   r.months,"number")+
-  field("Match Type Won","fType",r.type)+
-  field("Notes","fNotes",r.notes),
-  async()=>{
-   if(!val("fName")){
-    alert("Enter the champion or team.");return;
-   }
-
-   const d=Number(val("fDef"));
-   const m=Number(val("fMonths"));
-
-   if(!Number.isInteger(d)||d<0||
-      !Number.isFinite(m)||m<0){
-    alert("Enter valid defenses and months.");return;
-   }
-
-   Object.assign(r,{
-    name:val("fName"),
-    members:val("fMembers"),
-    defenses:d,
-    event:val("fEvent"),
-    months:m,
-    type:val("fType"),
-    notes:val("fNotes")
-   });
-
-   if(adding){
-    t.reigns.push(r);
-    t.champion=r.name;
-    t.members=r.members;
-    t.status="Active";
-   }
-
-   if(await saveTitle(t))closeModal();
-  }
- );
-
- $("fDef").min="0";
- $("fDef").step="1";
- $("fMonths").min="0";
- $("fMonths").step="any";
-}
-
-function editMatch(id){
- const t=copyCurrent();
- let m=t.matches.find(x=>x.id===id);
-
- if(!m){
-  m={
-   id:uid(),event:"",participants:"",
-   entering:"",type:"",winner:"",
-   outcome:"Retained",notes:""
-  };
-  t.matches.push(m);
- }
-
- openModal(id?"Edit Title Match":"Add Title Match",
-  field("Event / Show","fEvent",m.event)+
-  field("Participants / Opponents","fPeople",m.participants)+
-  field("Champion Entering","fEntering",m.entering)+
-  field("Match Type","fType",m.type)+
-  field("Winner","fWinner",m.winner)+
-  choice("Outcome","fOutcome",
-   ["Retained","Title Changed","Vacant Title Won","Other"],
-   m.outcome)+
-  field("Notes","fNotes",m.notes),
-  async()=>{
-   Object.assign(m,{
-    event:val("fEvent"),
-    participants:val("fPeople"),
-    entering:val("fEntering"),
-    type:val("fType"),
-    winner:val("fWinner"),
-    outcome:val("fOutcome"),
-    notes:val("fNotes")
-   });
-   if(await saveTitle(t))closeModal();
-  }
- );
-}
-
-
-const titleKey=x=>String(x||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
-function bookedFor(m,t){
- if(m.stakes===undefined||m.stakes===null||m.stakes==="")return true; // legacy results require manual confirmation
- if(m.stakes!=="Championship")return false;
- if(Array.isArray(m.championshipIds)&&m.championshipIds.length)return m.championshipIds.includes(t.id);
- if(m.championshipId)return m.championshipId===t.id;
- const key=titleKey(m.stakesDetail);
- return !!key&&[t.id,t.name,...(t.id==="mpw"?["MPW World Championship","World Championship"]:[])].some(x=>titleKey(x)===key);
-}
-async function importEventResult(){
- if(!admin)return;
- const titleId=selected;
- try{
-  message("Loading published event results...");
-  const events=await getDocs(query(collection(db,"events"),where("publicationStatus","==","published")));
-  const targetPromotion=titlePromotion(current());
-   const groups=await Promise.all(events.docs.filter(e=>eventPromotion(e.data())===targetPromotion&&e.data().lifecycle!=="cancelled").map(async e=>{
-   const matches=await getDocs(collection(db,"events",e.id,"matches"));
-   return matches.docs.map(m=>({eventId:e.id,matchId:m.id,event:e.data().title||"Untitled Event",date:e.data().date||"",...m.data()}));
-  }));
-  if(!admin||selected!==titleId)return;
-  const t=current();
-  const candidates=groups.flat().filter(m=>m.completed===true&&bookedFor(m,t)&&(targetPromotion!=="MPW"||m.countsTowardMPW!==false)&&["win","draw","no-contest","noContest","no_contest"].includes(m.resultType)&&!t.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId)).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.order)-Number(b.order));
-  message("Published results loaded. Select the championship match to import.");
-  if(!candidates.length){alert("No unimported completed results found.");return;}
-  openModal("Import Event Result — "+t.name,
-   `<p>Linked title matches (including multi-title matches) and matching legacy bookings are shown. Each title is reviewed separately. Verify legacy matches manually. Import in chronological order. Do not import matches already entered manually.</p><label>Completed match</label><select id="fSource">${candidates.map((m,i)=>`<option value="${i}">${esc(m.date)} — ${esc(m.event)} — ${esc(m.name)} — ${esc(m.winnerLabel||m.resultType)}${m.stakes?"":" — LEGACY: verify title"}</option>`).join("")}</select>`+
-   `<div id="resultSuggestion" class="notice"></div>`+choice("Championship outcome","fOutcome",["Choose outcome","Successful Defense","Retained (no defense credit)","Title Changed","Vacant Title Won","History Only"],"Choose outcome")+
-   field("Notes (optional)","fNotes"),async()=>{
-    const m=candidates[Number(val("fSource"))], outcome=val("fOutcome"), notes=val("fNotes");
-    if(!m||outcome==="Choose outcome"){alert("Choose a match and outcome.");return;}
-    if(!confirm("Import this result into "+t.name+"? Confirm it has not already been entered manually."))return;
-    try{
-     await runTransaction(db,async tx=>{
-      if(!admin)throw Error("Admin access required.");
-      const ref=doc(db,"championships",titleId), er=doc(db,"events",m.eventId), mr=doc(db,"events",m.eventId,"matches",m.matchId);
-      const [ts,es,ms]=await Promise.all([tx.get(ref),tx.get(er),tx.get(mr)]);
-      if(!es.exists()||es.data().publicationStatus!=="published"||!ms.exists()||ms.data().completed!==true)throw Error("Result is no longer published or completed.");
-      const live=ms.data();
-       if((live.sides||[]).some(s=>(s.memberIds||[]).includes("__mystery__")))throw Error("Reveal mystery competitors first.");
-      if(JSON.stringify([live.resultType,live.winnerIds,live.sides,live.stakes,live.championshipIds])!==JSON.stringify([m.resultType,m.winnerIds,m.sides,m.stakes,m.championshipIds]))throw Error("Result changed. Reopen the importer.");
-      const next=ts.exists()?normalize(titleId,ts.data()):{...emptyTitle(titleId,t.name),promotion:targetPromotion};
-       if(titlePromotion(next)!==targetPromotion||eventPromotion(es.data())!==targetPromotion||(targetPromotion==="MPW"&&live.countsTowardMPW===false))throw Error("Event and championship promotions must match.");
-      if(es.data().lifecycle==="cancelled")throw Error("Cancelled event.");
-       if(!bookedFor(live,next))throw Error("Match is not booked for this championship.");
-       if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
-      const side=(live.sides||[]).find(s=>s.memberIds?.length&&s.memberIds.length===live.winnerIds?.length&&s.memberIds.every(id=>live.winnerIds.includes(id)));
-      const winner=live.resultType==="win"?(side?.label||live.winnerLabel||""):live.resultType;
-      const entering=next.status==="Vacant"?"VACANT":next.champion;
-      const normName=x=>String(x||"").trim().toLowerCase();
-      const last=next.reigns.at(-1);
-      if(outcome!=="History Only"&&next.status==="Inactive")throw Error("Championship is inactive.");
-      if(outcome==="Successful Defense"){
-       if(live.resultType!=="win"||!winner||normName(winner)!==normName(next.champion)||!last||normName(last.name)!==normName(next.champion)||next.status!=="Active")throw Error("Winner must match the active champion and latest recorded reign. Check lineage first.");
-       last.defenses=num(last.defenses)+1;
+      if(Array.isArray(match.sides)) {
+        const lineup=document.createElement("div");lineup.className="lineup-grid";for(const side of match.sides){const block=document.createElement("div");block.className="lineup-side";for(const id of side.memberIds||[])block.append(portrait(id));const label=document.createElement("p");label.textContent=side.label||side.memberNames?.join(" & ")||"Unknown side";block.append(label);if(side.managerNames?.length){const m=document.createElement("small");m.textContent="w/ "+side.managerNames.join(", ");block.append(m);}lineup.append(block);}card.append(lineup);if(match.stakes&&match.stakes!=="Non-title"){const stakes=document.createElement("p");stakes.className="status";stakes.textContent=match.stakes+" "+(match.stakesDetail||"");card.append(stakes);}
       }
-      if(["Title Changed","Vacant Title Won"].includes(outcome)){
-       if(live.resultType!=="win"||!side||!winner)throw Error("A winning side is required.");
-       if(outcome==="Vacant Title Won"&&next.status!=="Vacant")throw Error("Mark the title vacant first.");
-       if(outcome==="Title Changed"&&(next.status!=="Active"||!next.champion||normName(winner)===normName(next.champion)))throw Error("A different winner and active champion are required.");
-       next.reigns.push({id:uid(),name:winner,members:side.memberNames?.length>1?side.memberNames.join(", "):"",defenses:0,event:es.data().title||m.event,months:0,type:live.type||"",notes:"Imported event result. Months held must be maintained manually."});
-       next.champion=winner;next.members=next.reigns.at(-1).members;next.status="Active";
+      if(match.completed) {
+        const result=document.createElement("p");
+        result.textContent=match.resultType==="win"?"Winner: "+(match.winnerLabel||"Recorded") : match.resultType==="draw"?"Draw":"No contest";
+        card.appendChild(result);
       }
-      if(outcome==="Retained (no defense credit)"&&(next.status!=="Active"||!next.champion))throw Error("An active champion is required.");
-      const entry={id:uid(),sourceEventId:m.eventId,sourceMatchId:m.matchId,sourceResultType:live.resultType,sourceWinnerIds:live.winnerIds||[],sourceSides:live.sides||[],sourceDate:es.data().date||"",format:live.format||"",event:es.data().title||m.event,participants:(live.sides||[]).map(s=>s.label||s.memberNames?.join(" & ")||"").join(" vs "),entering,type:live.type||"",winner,outcome,notes};
-      next.matches.push(entry);
-      next.log.unshift({id:uid(),event:entry.event,type:outcome,people:entry.participants,description:"Imported title match: "+winner});
-      const payload={...next};delete payload.id;tx.set(ref,payload);
-     });
-     closeModal();await load();message("Title result imported successfully.");
-    }catch(e){alert("Import failed: "+e.message);}
-   });
-   function suggest(){const m=candidates[Number(val("fSource"))];const norm=x=>String(x||"").trim().toLowerCase();const winner=m.winnerLabel||(m.sides||[]).find(s=>s.memberIds?.length===m.winnerIds?.length&&s.memberIds.every(id=>m.winnerIds.includes(id)))?.label;let suggestion="History Only";if(m.resultType==="win"&&winner){if(t.status==="Vacant")suggestion="Vacant Title Won";else if(t.status==="Active"&&t.champion)suggestion=norm(winner)===norm(t.champion)?"Successful Defense":"Title Changed";}$("resultSuggestion").textContent="Recorded winner: "+(winner||m.resultType)+" • Current champion: "+(t.status==="Vacant"?"VACANT":t.champion||"Unknown")+" • Suggested outcome: "+suggestion+". Verify before saving.";$("fOutcome").value=suggestion;}
-   $("fSource").onchange=suggest;suggest();
- }catch(e){message("Unable to load event results: "+e.message);}
-}
+      if(isAdmin&&!locked()) {
+        const controls=document.createElement("div");
+        controls.className="controls";
 
-async function auditResults(){
- if(!admin)return;const t=current();const linked=t.matches.filter(m=>m.sourceEventId&&m.sourceMatchId);message("Checking imported results...");const issues=[];let checked=0;
- for(const m of linked){try{const [e,s]=await Promise.all([getDoc(doc(db,"events",m.sourceEventId)),getDoc(doc(db,"events",m.sourceEventId,"matches",m.sourceMatchId))]);const live=s.data();if(!e.exists()||e.data().publicationStatus!=="published"||e.data().lifecycle==="cancelled"||!s.exists()||live.completed!==true||!bookedFor(live,t)||eventPromotion(e.data())!==titlePromotion(t)||live.resultType!==m.sourceResultType||JSON.stringify([...(live.winnerIds||[])].sort())!==JSON.stringify([...(m.sourceWinnerIds||[])].sort())||(m.sourceSides&&JSON.stringify(m.sourceSides)!==JSON.stringify(live.sides||[])))issues.push(m.event+" — "+m.participants+": source changed or unavailable; review lineage, defenses and match history manually.");checked++;}catch(err){issues.push(m.event+": could not verify ("+err.message+")");}}
- message(`Checked ${checked} of ${linked.length} linked results. ${issues.length} flagged.`);if(!admin||current()?.id!==t.id)return;alert(issues.length?issues.join("\n\n"):"No discrepancies found in linked results. Manual historical entries are not checked.");
-}
-function editLog(id){
- const t=copyCurrent();
- let e=t.log.find(x=>x.id===id);
+        const up=makeButton("↑ Move Up","purple-button",
+          ()=>moveMatch(eventId,matchDoc.id,-1));
+        up.disabled=index===0;
+        controls.appendChild(up);
 
- if(!e){
-  e={
-   id:uid(),event:"",type:"Promo",
-   people:"",description:""
-  };
-  t.log.unshift(e);
- }
+        const down=makeButton("↓ Move Down","purple-button",
+          ()=>moveMatch(eventId,matchDoc.id,1));
+        down.disabled=index===matches.length-1;
+        controls.appendChild(down);
 
- openModal(id?"Edit Event Log":"Add Championship Event",
-  field("Event / Show","fEvent",e.event)+
-  choice("Event Type","fType",[
-   "Promo","Confrontation","Title Defense",
-   "Title Change","Vacancy","Tournament",
-   "Injury","Prestige Change","Other"
-  ],e.type)+
-  field("Involved Wrestlers","fPeople",e.people)+
-  `<label>Description</label>
-   <textarea id="fDesc">${esc(e.description)}</textarea>`,
-  async()=>{
-   Object.assign(e,{
-    event:val("fEvent"),
-    type:val("fType"),
-    people:val("fPeople"),
-    description:val("fDesc")
-   });
-   if(await saveTitle(t))closeModal();
+        controls.appendChild(makeButton("Edit Match","gold-button",()=>editBooking(matchDoc.id,match)));
+        controls.appendChild(makeButton("Enter / Edit Result","gold-button",()=>editResult(eventId,matchDoc.id,match,card)));
+        controls.appendChild(makeButton(
+          "Delete Match","danger-button",async()=>{
+            if(!isAdmin||!confirm("Delete this match?"))return;
+            try {
+              await deleteDoc(doc(db,"events",eventId,
+                "matches",matchDoc.id));
+              await loadMatches(eventId);
+            } catch(error) {
+              alert("Unable to delete match: "+error.message);
+            }
+          }
+        ));
+        card.appendChild(controls);
+      }
+      list.appendChild(card);
+    });
+  } catch(error) {
+    if(version!==eventViewVersion)return;
+    console.error(error);
+    list.textContent="Unable to load matches.";
   }
- );
 }
 
-function editNotes(){
- const t=copyCurrent();
+async function moveMatch(eventId,matchId,direction) {
+  if(!isAdmin||reorderingMatches)return;
+  reorderingMatches=true;
+  try {
+    const snapshot=await getDocs(
+      collection(db,"events",eventId,"matches")
+    );
+    const matches=sortMatches(snapshot.docs);
+    const index=matches.findIndex(item=>item.id===matchId);
+    const target=index+direction;
+    if(index<0||target<0||target>=matches.length)return;
 
- openModal("Championship Notes",
-  `<textarea id="fNotes">${esc(t.notes)}</textarea>`,
-  async()=>{
-   t.notes=val("fNotes");
-   if(await saveTitle(t))closeModal();
+    [matches[index],matches[target]]=
+      [matches[target],matches[index]];
+
+    for(let start=0;start<matches.length;start+=400) {
+      const batch=writeBatch(db);
+      matches.slice(start,start+400).forEach((item,offset)=>{
+        batch.update(doc(db,"events",eventId,
+          "matches",item.id),{
+          order:matches.length-(start+offset)
+        });
+      });
+      await batch.commit();
+    }
+    await loadMatches(eventId);
+  } catch(error) {
+    alert("Unable to reorder matches: "+error.message);
+    await loadMatches(eventId);
+  } finally {
+    reorderingMatches=false;
   }
- );
 }
 
-function reorderTitles(){
- if(!admin||loading)return;
- const group=promotion, rows=visibleTitles().map(t=>({id:t.id,name:t.name}));
- openModal('Reorder '+group+' Championships','<p>Use the arrows to set the navigation order. Prestige rankings are unchanged.</p><div id="orderRows"></div>',async()=>{
-  if(!admin)return;
-  try{
-   const batch=writeBatch(db);
-   rows.forEach((r,i)=>{const t=titles.find(t=>t.id===r.id);if(!t||titlePromotion(t)!==group)throw Error('Championship list changed. Reopen the editor.');batch.set(doc(db,'championships',r.id),{name:t.name,promotion:group,displayOrder:i},{merge:true});});
-   await batch.commit();closeModal();await load();
-  }catch(e){alert('Order not saved: '+e.message);}
- });
- function draw(){ $('orderRows').innerHTML=rows.map((r,i)=>`<div class="record flex"><span>${i+1}. ${esc(r.name)}</span><span><button type="button" data-move="${i}" data-dir="-1" ${i===0?'disabled':''} aria-label="Move up">↑</button> <button type="button" data-move="${i}" data-dir="1" ${i===rows.length-1?'disabled':''} aria-label="Move down">↓</button></span></div>`).join(''); }
- $('orderRows').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.dir);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];draw();};draw();
-}
-$("reorderTitles").onclick=reorderTitles;
-$("cancelBtn").onclick=closeModal;
-$("addTitle").onclick=()=>editTitle(true);
+// EVENT EDITING
 
-$("loginBtn").onclick=async()=>{
- const email=val("email");
- const password=val("password");
-
- if(!email||!password){
-  alert("Enter your email and password.");return;
- }
-
- try{
-  await signInWithEmailAndPassword(auth,email,password);
-  $("password").value="";
- }catch(e){
-  alert("Sign-in failed: "+e.message);
- }
+el("edit-event-btn").onclick=()=>{
+  if(!isAdmin||!selectedEventData)return;
+  const event=selectedEventData;
+  el("edit-event-title").value=event.title||"";
+  el("edit-event-type").value=event.type||"";
+  el("edit-event-type").readOnly=true;
+  el("edit-event-date").value=event.date||"";
+  el("edit-event-location").value=event.location||"";
+  el("edit-event-description").value=event.description||"";el("edit-season").value=event.season||"";el("edit-art").value="";el("remove-art").checked=false;
+  el("event-edit-panel").hidden=false;
+  el("event-edit-panel").scrollIntoView({
+    behavior:"smooth",block:"nearest"
+  });
 };
 
-$("logoutBtn").onclick=()=>signOut(auth);
+el("cancel-event-edit-btn").onclick=()=>{
+  el("event-edit-panel").hidden=true;
+};
 
-document.addEventListener("click",e=>{
- const promotionButton=e.target.closest("[data-promotion]");
- if(promotionButton){promotion=promotionButton.dataset.promotion;selected=visibleTitles()[0]?.id||"";tab="lineage";render();return;}
- const select=e.target.closest("[data-select]");
- if(select){
-  selected=select.dataset.select;
-  tab="lineage";
-  render();return;
- }
+el("event-edit-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!isAdmin||!selectedEventId)return;
 
- const tabButton=e.target.closest("[data-tab]");
- if(tabButton){
-  tab=tabButton.dataset.tab;
-  render();return;
- }
+  const eventId=selectedEventId;
+  const version=eventViewVersion;
+  const title=el("edit-event-title").value.trim();
+  const type=el("edit-event-type").value.trim();
+  const date=el("edit-event-date").value;
+  const location=el("edit-event-location").value.trim();
+  const description=
+    el("edit-event-description").value.trim();
 
- if(!admin)return;
-
- const action=e.target.closest("[data-action]");
- if(action){
-  const a=action.dataset.action;
-  if(a==="title")editTitle();
-  if(a==="prestige")editPrestige();
-  if(a==="reign")editReign();
-  if(a==="match")editMatch();
-   if(a==="import")importEventResult();
-   if(a==="audit")auditResults();
-  if(a==="log")editLog();
-  if(a==="notes")editNotes();
-  return;
- }
-
- const reign=e.target.closest("[data-edit-reign]");
- if(reign){editReign(reign.dataset.editReign);return}
-
- const match=e.target.closest("[data-edit-match]");
- if(match){editMatch(match.dataset.editMatch);return}
-
- const log=e.target.closest("[data-edit-log]");
- if(log){editLog(log.dataset.editLog);return}
-});
-
-onAuthStateChanged(auth,async user=>{
- admin=false;
- $("logoutBtn").hidden=!user;
- $("loginArea").hidden=!!user;
-
- if(user){
-  $("authStatus").textContent="Signed in — checking permissions";
-  try{
-   const profile=await getDoc(doc(db,"users",user.uid));
-   admin=profile.exists()
-    &&profile.data().active===true
-    &&profile.data().role==="admin";
-  }catch(e){
-   console.error(e);
+  if(!title||!type||!date) {
+    alert("Event name, type, and date are required.");
+    return;
   }
 
-  $("authStatus").textContent=admin
-   ?"Signed in • MPW Admin"
-   :"Signed in • View Only";
- }else{
-  $("authStatus").textContent=
-   "Public Viewing • Admin sign-in available";
- }
+  const button=el("save-event-btn");
+  button.disabled=true;
+  try {
+    if(type!==String(selectedEventData?.type||"").trim())throw Error("Show type cannot be changed after creation.");
+    const season=Number(el("edit-season").value)||null;if(season!==null&&(!Number.isInteger(season)||season<1))throw Error("Invalid season");const artwork=await readArtwork(el("edit-art"));const changes={title,date,location,description,season:isHFE(selectedEventData)?null:season};if(artwork!==null||el("remove-art").checked)changes.artwork=artwork||"";
+    await updateDoc(doc(db,"events",eventId),changes);
 
- render();
+    if(version===eventViewVersion&&
+       selectedEventId===eventId) {
+      selectedEventData={...selectedEventData,...changes};
+      renderEventDetails();
+      el("event-edit-panel").hidden=true;
+    }
+    await refreshEventLists();
+    alert("Event information updated successfully!");
+  } catch(error) {
+    alert("Unable to save event: "+error.message);
+  } finally {
+    button.disabled=false;
+  }
 });
 
-load();
+// EVENT DELETION
+// Removes match documents before deleting the event.
+// This cannot be undone.
+
+el("delete-event-btn").onclick=async()=>{
+  if(!isAdmin||!selectedEventId||deletingEvent)return;
+
+  const eventId=selectedEventId;
+  const title=selectedEventData?.title||"Untitled Event";
+
+  if(!confirm(
+    `DELETE EVENT?\n\n${title}\n\n`+
+    "This will permanently delete the event and its matches. "+
+    "This action cannot be undone."
+  ))return;
+
+  const typed=prompt(
+    `To permanently delete "${title}", type DELETE:`
+  );
+  if(typed!=="DELETE") {
+    if(typed!==null)alert("Deletion cancelled.");
+    return;
+  }
+
+  deletingEvent=true;
+  const button=el("delete-event-btn");
+  button.disabled=true;
+
+  try {
+    // Delete matches in batches until none remain.
+    while(true) {
+      const snapshot=await getDocs(
+        collection(db,"events",eventId,"matches")
+      );
+      if(snapshot.empty)break;
+
+      for(let start=0;start<snapshot.docs.length;start+=400) {
+        const batch=writeBatch(db);
+        snapshot.docs.slice(start,start+400).forEach(item=>{
+          batch.delete(item.ref);
+        });
+        await batch.commit();
+      }
+    }
+
+    // Other subcollections are intentionally not deleted.
+    // Block deletion if private records or segments exist,
+    // to avoid leaving orphaned documents.
+    for(const subcollection of ["private","segments"]) {
+      const remaining=await getDocs(
+        collection(db,"events",eventId,subcollection)
+      );
+      if(!remaining.empty) {
+        throw Error(
+          `Event still has ${subcollection} records. `+
+          "Deletion stopped to protect those records."
+        );
+      }
+    }
+
+    await deleteDoc(doc(db,"events",eventId));
+    closeEvent();
+    await refreshEventLists();
+    alert("Event permanently deleted.");
+  } catch(error) {
+    alert(
+      "Event deletion was not completed: "+error.message+
+      "\nSome matches may already have been removed. "+
+      "Check the event before retrying."
+    );
+  } finally {
+    deletingEvent=false;
+    button.disabled=false;
+  }
+};
+
+// PUBLISH / UNPUBLISH
+
+async function changePublicationStatus(newStatus) {
+  if(!isAdmin||!selectedEventId||savingStatus)return;
+  const eventId=selectedEventId;
+  const action=newStatus==="published"?"publish":"unpublish";
+  if(!confirm(`Are you sure you want to ${action} this event?`))
+    return;
+
+  savingStatus=true;
+  try {
+    await updateDoc(doc(db,"events",eventId),{
+      publicationStatus:newStatus
+    });
+    if(selectedEventId===eventId) {
+      selectedEventStatus=newStatus;
+      selectedEventData={
+        ...selectedEventData,publicationStatus:newStatus
+      };
+      renderEventDetails();
+    }
+    await refreshEventLists();
+    alert(newStatus==="published"
+      ?"Event published successfully!"
+      :"Event returned to drafts!");
+  } catch(error) {
+    alert("Unable to change status: "+error.message);
+  } finally {
+    savingStatus=false;
+  }
+}
+
+el("publish-event-btn").onclick=
+  ()=>changePublicationStatus("published");
+el("unpublish-event-btn").onclick=
+  ()=>changePublicationStatus("draft");
+
+// BOOK MATCH AND RESULTS
+let bookingRoster=[], bookingTeams=[], editingMatch=null, bookingInjuries=[], injuryUnavailable=true;
+async function refreshBookingInjuries(){
+  try{const snap=await getDocs(query(collection(db,"extraInfo"),where("section","==","injuries")));bookingInjuries=snap.docs.map(d=>d.data()).filter(x=>x.kind==="entry"&&!x.deleted&&x.status!=="Cleared");injuryUnavailable=false;}
+  catch(e){console.error("Injury report unavailable",e);injuryUnavailable=true;}
+  for(const select of document.querySelectorAll(".booking-member"))select.refreshInjury?.();
+}
+function injuryLabel(id){const reports=bookingInjuries.filter(x=>x.wrestlerId===id);return reports.length?(reports.some(x=>x.status!=="Limited availability")?"OUT OF ACTION":"LIMITED AVAILABILITY"):"";}
+function injuryMessage(id){return bookingInjuries.filter(x=>x.wrestlerId===id).map(x=>`${x.status}: ${x.injury||"Injury reported"} — Expected return: ${x.expected||"Unknown"}`).join("; ");}
+
+const wrestlerName=w=>w.ringName||w.name||w.id;
+async function loadBookingRoster(){
+  const [r,t]=await Promise.all([getDocs(collection(db,"wrestlers")),getDocs(collection(db,"teams"))]);
+  bookingRoster=r.docs.map(d=>({...d.data(),id:d.id}));
+  bookingTeams=t.docs.map(d=>({...d.data(),id:d.id}));
+  await refreshBookingInjuries();
+}
+
+let bookingTitles=[],bookingTournaments=[],chosenTitles=[],catalogError="",legacyStakes=false;
+function bracket(t){const n=t.entrants.length;if(n<2)return [];const size=2**Math.ceil(Math.log2(n)),byes=size-n,slots=[];let p=0;for(let i=0;i<size/2;i++){slots.push(t.entrants[p++]);slots.push(i<byes?null:t.entrants[p++]);}let rounds=[],prev=slots.map(x=>({done:true,winner:x}));for(let r=0;prev.length>1;r++){let next=[];for(let i=0;i<prev.length;i+=2){const a=prev[i],b=prev[i+1],key=r+'-'+i/2,available=a.done&&b.done,choices=[a.winner,b.winner].filter(Boolean),saved=t.results?.[key],winner=available?(choices.length===1?choices[0]:choices.includes(saved)?saved:null):null;next.push({key,a:a.winner,b:b.winner,available,bye:available&&choices.length===1,winner,done:!!winner});}rounds.push(next);prev=next;}return rounds;}
+async function loadStakesCatalog(){
+ const v=eventViewVersion; const [a,b]=await Promise.allSettled([getDocs(collection(db,"championships")),getDocs(collection(db,"tournaments"))]);if(v!==eventViewVersion)return;
+ bookingTitles=a.status==="fulfilled"?a.value.docs.map(d=>({...d.data(),id:d.id})):[];
+ bookingTournaments=b.status==="fulfilled"?b.value.docs.map(d=>({...d.data(),id:d.id})):[];
+ catalogError=[a.status==="rejected"?"Championship catalog unavailable.":"",b.status==="rejected"?"Tournament catalog unavailable.":""].filter(Boolean).join(" ");renderStakes();
+}
+function eligibleTitles(){return bookingTitles.filter(t=>(t.promotion|| (t.id.startsWith("hfe-")?"HFE":"MPW"))===(isHFE(selectedEventData)?"HFE":"MPW")&&t.status!=="Inactive");}
+function eligibleTournaments(){return isHFE(selectedEventData)?[]:bookingTournaments.filter(t=>!t.historical&&Array.isArray(t.entrants)&&t.entrants.length>=2&&t.state!=="Completed"&&t.state!=="Cancelled"&&(!t.season||String(t.season)===el("match-season").value));}
+function fillChoices(id,rows,placeholder){const x=el(id),old=x.value;x.replaceChildren(new Option(placeholder,""),...rows.map(([v,n])=>new Option(n,v)));if(rows.some(r=>r[0]===old))x.value=old;}
+function renderRounds(){const t=eligibleTournaments().find(t=>t.id===el("tournament-choice").value);const rounds=t?bracket(t):[];const current=editingMatch?.match;fillChoices("round-choice",rounds.flatMap((rr,r)=>rr.filter(m=>m.available&&!m.bye&&(!m.done||(current?.tournamentId===t.id&&current?.tournamentMatchKey===m.key))&&(!t.links?.[m.key]||t.links[m.key]===`${selectedEventId}/${editingMatch?.id}`)).map(m=>[m.key,`${rr.length===1?"Final":rr.length===2?"Semifinal":"Round "+(r+1)}: ${m.a} vs ${m.b}`])),"Select matchup");}
+function renderStakes(){const stake=el("match-stakes").value,title=["Championship","#1 Contender"].includes(stake),tour=stake==="Tournament";el("title-picker").hidden=!title;el("tournament-picker").hidden=!tour;el("stakes-message").textContent=title||tour?catalogError:"";el("stakes-detail").hidden=stake==="Non-title";fillChoices("title-choice",eligibleTitles().filter(t=>!chosenTitles.some(x=>x.id===t.id)).map(t=>[t.id,`${t.name} — ${t.status==="Vacant"?"Vacant":t.champion||"Champion not recorded"}`]),"Select championship");const list=el("selected-titles");list.replaceChildren();for(const t of chosenTitles){const row=document.createElement("div");row.append(document.createTextNode(t.name+" "),makeButton("Remove","purple-button",()=>{chosenTitles=chosenTitles.filter(x=>x.id!==t.id);renderStakes();}));list.append(row);}fillChoices("tournament-choice",eligibleTournaments().map(t=>[t.id,t.name]),"Select tournament");renderRounds();}
+el("add-title").onclick=()=>{const t=eligibleTitles().find(t=>t.id===el("title-choice").value);if(t&&!chosenTitles.some(x=>x.id===t.id)){chosenTitles.push({id:t.id,name:t.name});renderStakes();}};
+el("match-stakes").onchange=()=>{chosenTitles=[];legacyStakes=false;el("tournament-choice").value="";el("round-choice").value="";renderStakes();};el("tournament-choice").onchange=renderRounds;el("match-season").onchange=renderStakes;
+function stakePayload(stakes,sides){const notes=el("stakes-detail").value.trim();const out={championshipIds:[],championshipNames:[],tournamentId:null,tournamentMatchKey:null,tournamentName:null,stakesNotes:notes,stakesDetail:notes};if(["Championship","#1 Contender"].includes(stakes)){const pending=eligibleTitles().find(t=>t.id===el("title-choice").value);const picks=[...chosenTitles,...(pending?[{id:pending.id,name:pending.name}]:[])];if(!picks.length){if(legacyStakes&&notes)return out;throw Error("Select a championship.");}if(picks.some(t=>!eligibleTitles().some(x=>x.id===t.id))&&!editingMatch)throw Error("Championship unavailable.");out.championshipIds=picks.map(t=>t.id);out.championshipNames=picks.map(t=>t.name);out.stakesDetail=out.championshipNames.join(" / ")+(notes?" — "+notes:"");}else if(stakes==="Tournament"){const t=eligibleTournaments().find(t=>t.id===el("tournament-choice").value),key=el("round-choice").value,m=t&&bracket(t).flat().find(x=>x.key===key);if(!m||!m.available||m.bye){if(legacyStakes&&notes)return out;throw Error("Select an available tournament matchup.");}const size={Singles:1,"Tag Team":2,Trios:3}[t.format];const norm=x=>String(x||"").trim().toLowerCase();if(!size||sides.length!==2||sides.some(s=>s.memberIds.length!==size||s.memberIds.includes(MYSTERY))||JSON.stringify(sides.map(s=>norm(s.label)).sort())!==JSON.stringify([norm(m.a),norm(m.b)].sort()))throw Error("Booked competitors must match the selected bracket matchup.");out.tournamentId=t.id;out.tournamentMatchKey=key;out.tournamentName=t.name;out.stakesDetail=`${t.name} — ${m.a} vs ${m.b}`+(notes?" — "+notes:"");}return out;}
+
+const MYSTERY="__mystery__";
+const formats={2:["1v1"],3:["Triple Threat","1v2"],4:["Fatal 4-Way","2v2","1v3"],5:["5-Way","2v3"],6:["6-Way","3v3","2v2v2"],7:["Custom"],8:["8-Way","4v4","2v2v2v2"],10:["10 Entrants"],20:["20 Entrants"],30:["30 Entrants"]};
+const singles=["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Submission","Last Man Standing (WWE)","No Holds Barred","Iron Man","Casket","Ambulance","I Quit","Inferno","Dumpster","3 Stages of Hell","Underground","Bloodline Rules","Backstage Brawl","Scrapyard Brawl","Special Guest Referee"];
+const types={"1v1":singles,"Triple Threat":["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Backstage Brawl"],"Fatal 4-Way":["Normal","Extreme Rules","Falls Count Anywhere","Hell in a Cell","Steel Cage","Tables","Ladder","TLC","Battle Royal","Backstage Brawl"],"5-Way":["Normal","Extreme Rules","Hell in a Cell","Tables","Ladder","TLC","Battle Royal"],"6-Way":["Normal","Hell in a Cell","Ladder","Elimination Chamber","Battle Royal","Cash In","Backstage Brawl"],"8-Way":["Normal","Ladder","Battle Royal","Cash In","Backstage Brawl"],"2v2":["Normal Tag","Mixed Tag","Tornado Tag","Extreme Rules","Hell in a Cell","Steel Cage","Tables","Ladder","TLC"],"3v3":["Normal Tag","Tornado Tag","Hell in a Cell","Tables","Ladder","TLC","WarGames","Team Slayer"],"4v4":["Normal Tag","Ladder","WarGames","Team Slayer"],"2v2v2":["Tornado Tag","Hell in a Cell","Tables","Ladder","TLC"],"2v2v2v2":["Tornado Tag","Ladder"],"1v2":["Handicap","Tornado Handicap"],"1v3":["Handicap"],"2v3":["Handicap"],"10 Entrants":["Royal Rumble","Battle Royal","Lee Lover Classic"],"20 Entrants":["Royal Rumble"],"30 Entrants":["Royal Rumble","Last Man Standing"]};
+function opts(select,values,value){select.replaceChildren(...values.map(x=>new Option(x,x)));if(values.includes(value))select.value=value;}
+function sizes(){const f=el("match-format").value;return /^\d+(v\d+)+$/.test(f)?f.split("v").map(Number):Array(Number(el("match-count").value)||2).fill(1);}
+function isRumble(){return ["Royal Rumble","Last Man Standing"].includes(el("match-type").value)&&Number(el("match-count").value)>=10;}
+function locks(){const mode=el("rumble-mode").value;return [...el("booking-sides").children].map((b,i)=>mode==="fixed"||mode==="tail"&&i<19||mode==="middle"&&(i<19||i===29)||mode==="custom"&&b.querySelector(".entry-lock")?.checked);}
+function updateLocks(){el("rumble-settings").hidden=!isRumble();for(const [i,b] of [...el("booking-sides").children].entries()){const l=b.querySelector(".entry-lock");if(l){l.parentElement.hidden=!isRumble();l.checked=locks()[i];l.disabled=el("rumble-mode").value!=="custom";}}}
+function updateTypes(value){const f=el("match-format").value;const list=[...(types[f]||[]),...(!f.includes("v")&&Number(el("match-count").value)>=4?["Gauntlet","Gauntlet Turmoil","Gauntlet Eliminator"]:[]),"Custom Match"];opts(el("match-type"),list,list.includes(value)?value:undefined);el("custom-type").hidden=el("match-type").value!=="Custom Match";updateLocks();}
+function setupSides(){el("booking-sides").replaceChildren();for(const n of sizes())addSide({},n);updateLocks();}
+function resetBooking(){editingMatch=null;chosenTitles=[];legacyStakes=false;el("tournament-choice").value="";el("round-choice").value="";el("booking-sides").replaceChildren();for(const id of ["match-name","match-order","custom-type","stakes-detail"])el(id).value="";el("match-season").value=selectedEventData?.season||3;el("match-stakes").value="Non-title";el("rumble-mode").value="random";opts(el("match-count"),Object.keys(formats),"2");opts(el("match-format"),formats[2]);updateTypes();el("add-match-btn").textContent="Add Match";el("cancel-match-edit").hidden=true;renderStakes();}
+function rosterSelect(id="",mystery=false){const select=document.createElement("select");select.add(new Option("Select wrestler",""));if(mystery)select.add(new Option("Mystery Opponent",MYSTERY));for(const w of [...bookingRoster].sort((a,b)=>wrestlerName(a).localeCompare(wrestlerName(b))))select.add(new Option(wrestlerName(w),w.id));if(id&&![...select.options].some(o=>o.value===id))select.add(new Option(id,id));select.value=id;return select;}
+function nameOf(id){return id===MYSTERY?"Mystery Opponent":wrestlerName(bookingRoster.find(w=>w.id===id)||{id});}
+function portrait(id){const w=bookingRoster.find(x=>x.id===id);const img=document.createElement("img");img.className="portrait";img.alt=nameOf(id);if(w?.imageUrl){img.src=w.imageUrl;return img;}const p=document.createElement("span");p.textContent=id===MYSTERY?"?":"♟";p.style.fontSize="32px";return p;}
+function addSide(saved={},size=1){const box=document.createElement("fieldset"),legend=document.createElement("legend");legend.textContent="Side "+(el("booking-sides").children.length+1);box.append(legend);const team=document.createElement("select");team.add(new Option("Individual / temporary team",""));for(const t of bookingTeams.filter(t=>t.memberIds?.length===size))team.add(new Option(t.name,t.id));if(saved.teamId&&!bookingTeams.some(t=>t.id===saved.teamId))team.add(new Option(saved.label||saved.teamId,saved.teamId));team.value=saved.teamId||"";if(size>1)box.append(team);const members=document.createElement("div");box.append(members);
+function setMembers(ids){members.replaceChildren();for(let i=0;i<size;i++){const row=document.createElement("div"),sel=rosterSelect(ids[i]||"",true),pic=document.createElement("div"),warning=document.createElement("small");sel.className="booking-member";sel.refreshInjury=()=>{pic.replaceChildren(portrait(sel.value));warning.textContent=injuryMessage(sel.value);};sel.onchange=()=>{team.value="";sel.refreshInjury();};sel.refreshInjury();row.append(pic,sel,warning);members.append(row);}}
+team.onchange=()=>setMembers(bookingTeams.find(t=>t.id===team.value)?.memberIds||[]);setMembers(saved.memberIds||[]);
+const mgr=document.createElement("div");function manager(id=""){const row=document.createElement("div"),sel=rosterSelect(id);row.append(sel,makeButton("Remove manager","purple-button",()=>row.remove()));mgr.append(row);}for(const id of saved.managerIds||[])manager(id);box.append(mgr,makeButton("+ Manager","purple-button",()=>manager()));const lock=document.createElement("input");lock.type="checkbox";lock.className="entry-lock";const label=document.createElement("label");label.append(lock," Fixed entry position");label.hidden=true;box.append(label);
+box.readSide=()=>{const memberIds=[...members.querySelectorAll("select")].map(x=>x.value),t=bookingTeams.find(x=>x.id===team.value),managerIds=[...mgr.querySelectorAll("select")].map(x=>x.value).filter(Boolean);if(team.value&&(!t||JSON.stringify([...t.memberIds].sort())!==JSON.stringify([...memberIds].sort())))throw Error("Established team members must match roster.");return {teamId:team.value||null,memberIds,memberNames:memberIds.map(nameOf),label:t?.name||memberIds.map(nameOf).join(" & "),managerIds,managerNames:managerIds.map(nameOf)};};el("booking-sides").append(box);}
+async function startBooking(){const version=eventViewVersion;await Promise.all([loadBookingRoster(),loadStakesCatalog()]);if(version===eventViewVersion&&isAdmin&&!el("booking-sides").children.length)setupSides();}
+el("match-count").onchange=()=>{opts(el("match-format"),formats[el("match-count").value]);updateTypes();setupSides();};el("match-format").onchange=()=>{updateTypes();setupSides();};el("match-type").onchange=()=>{el("custom-type").hidden=el("match-type").value!=="Custom Match";if(el("match-type").value==="Cash In"){el("match-stakes").value="Cash In Briefcase";renderStakes();}updateLocks();};el("rumble-mode").onchange=updateLocks;el("cancel-match-edit").onclick=()=>{resetBooking();setupSides();};
+async function editBooking(id,match){const version=eventViewVersion;try{await loadBookingRoster();if(version!==eventViewVersion||!isAdmin)return;resetBooking();editingMatch={id,match};const count=String(match.sides?.reduce((n,s)=>n+s.memberIds.length,0)||2);if(!formats[count])el("match-count").add(new Option(count,count));el("match-count").value=count;const shape=match.sides?.map(s=>s.memberIds.length).join("v");const f=match.format||((formats[count]||[]).includes(shape)?shape:(formats[count]||[])[0])||"Custom";opts(el("match-format"),[...new Set([...(formats[count]||[]),f])],f);updateTypes(match.type);if(el("match-type").value!==match.type){el("match-type").value="Custom Match";el("custom-type").hidden=false;el("custom-type").value=match.type||"Normal";}el("match-name").value=match.name||"";el("match-order").value=match.order||1;el("match-season").value=match.season||3;el("match-stakes").value=match.stakes||"Non-title";el("stakes-detail").value=match.stakesNotes??match.stakesDetail??"";chosenTitles=(match.championshipIds||[]).map((id,i)=>({id,name:bookingTitles.find(t=>t.id===id)?.name||match.championshipNames?.[i]||id}));legacyStakes=!chosenTitles.length&&!match.tournamentId;renderStakes();el("tournament-choice").value=match.tournamentId||"";renderRounds();el("round-choice").value=match.tournamentMatchKey||"";for(const side of match.sides||[])addSide(side,side.memberIds.length);el("rumble-mode").value="custom";[...el("booking-sides").children].forEach((b,i)=>b.querySelector(".entry-lock").checked=!!match.entryLocks?.[i]);updateLocks();el("add-match-btn").textContent="Save Match";el("cancel-match-edit").hidden=false;el("match-booking-section").scrollIntoView({behavior:"smooth"});}catch(e){alert(e.message);}}
+el("add-match-btn").onclick=async()=>{if(!isAdmin||!selectedEventId)return;const eventId=selectedEventId,version=eventViewVersion,button=el("add-match-btn"),edit=editingMatch;button.disabled=true;try{const type=el("match-type").value==="Custom Match"?el("custom-type").value.trim():el("match-type").value,format=el("match-format").value,name=el("match-name").value.trim()||`${format} ${type}`,season=isHFE(selectedEventData)?null:Number(el("match-season").value),sides=[...el("booking-sides").children].map(x=>x.readSide()),participantIds=sides.flatMap(x=>x.memberIds).filter(x=>x!==MYSTERY),managerIds=sides.flatMap(x=>x.managerIds);let order=Number(el("match-order").value);if(!order){const snap=await getDocs(collection(db,"events",eventId,"matches"));order=Math.max(0,...snap.docs.map(d=>Number(d.data().order)||0))+1;}if(!type||!Number.isSafeInteger(order)||order<1||(!isHFE(selectedEventData)&&(!Number.isSafeInteger(season)||season<1)))throw Error("Enter valid match type, order and season.");if(sides.length<2||sides.some(x=>x.memberIds.some(id=>!id))||new Set(participantIds).size!==participantIds.length)throw Error("Select distinct competitors or mystery slots.");if(managerIds.some(id=>participantIds.includes(id))||new Set(managerIds).size!==managerIds.length)throw Error("Managers must be distinct and cannot compete in this match.");const stakes=el("match-stakes").value,linked=stakePayload(stakes,sides);const payload={name,type,format,order,season,sides,participantIds,stakes,...linked,entryLocks:isRumble()?locks():[],countsTowardMPW:!isHFE(selectedEventData)};if(linked.tournamentId){const snap=await getDocs(collection(db,"events",eventId,"matches"));if(snap.docs.some(d=>d.id!==edit?.id&&d.data().tournamentId===linked.tournamentId&&d.data().tournamentMatchKey===linked.tournamentMatchKey))throw Error("This bracket matchup is already booked on this event.");}await refreshBookingInjuries();if(version!==eventViewVersion||!isAdmin)return;const warnings=participantIds.filter(id=>injuryLabel(id)).map(id=>nameOf(id)+": "+injuryMessage(id));if((injuryUnavailable||warnings.length)&&!confirm((injuryUnavailable?"Injury report unavailable.":warnings.join("\n"))+"\nContinue booking?"))return;if(edit){const old=edit.match,changed=JSON.stringify((old.sides||[]).map(x=>[x.teamId,x.memberIds]))!==JSON.stringify(sides.map(x=>[x.teamId,x.memberIds]))||old.type!==type;if(changed&&old.completed&&!confirm("Changing competitors or type clears the recorded result. Continue?"))return;if(changed)Object.assign(payload,{completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:"",resultDetails:{}});await updateDoc(doc(db,"events",eventId,"matches",edit.id),payload);}else await addDoc(collection(db,"events",eventId,"matches"),{...payload,completed:false,createdAt:new Date().toISOString()});if(version===eventViewVersion){resetBooking();setupSides();await loadMatches(eventId);}}catch(e){alert("Unable to save match: "+e.message);}finally{button.disabled=false;}};
+async function editResult(eventId,id,match,card){if(!isAdmin||selectedEventId!==eventId)return;try{await loadBookingRoster();if(!isAdmin||selectedEventId!==eventId)return;const sides=JSON.parse(JSON.stringify(match.sides||[]));if(sides.length<2)throw Error("Add roster competitors first.");card.querySelector(".result-editor")?.remove();const panel=document.createElement("div");panel.className="result-editor";card.append(panel);const reveals=[];for(const [i,side] of sides.entries())for(const [j,w] of side.memberIds.entries())if(w===MYSTERY){const sel=rosterSelect();panel.append(document.createTextNode(`Reveal side ${i+1}: `),sel);reveals.push({i,j,sel});}if(reveals.length){panel.append(makeButton("Reveal opponents","gold-button",async()=>{try{for(const r of reveals){if(!r.sel.value||!bookingRoster.some(w=>w.id===r.sel.value))throw Error("Select real roster members.");sides[r.i].memberIds[r.j]=r.sel.value;}const ids=sides.flatMap(s=>s.memberIds);if(new Set(ids).size!==ids.length||sides.flatMap(s=>s.managerIds||[]).some(x=>ids.includes(x)))throw Error("Duplicate competitor or manager.");for(const s of sides){s.memberNames=s.memberIds.map(nameOf);if(!s.teamId)s.label=s.memberNames.join(" & ");}if(!isAdmin||selectedEventId!==eventId)return;await updateDoc(doc(db,"events",eventId,"matches",id),{sides,participantIds:ids,completed:false,resultType:null,winnerIds:[],winnerTeamIds:[],winnerLabel:"",resultDetails:{}});await loadMatches(eventId);}catch(e){alert(e.message);}}));return;}
+let outcome=match.completed?(match.resultType==="win"?String(sides.findIndex(s=>s.memberIds.length===match.winnerIds?.length&&s.memberIds.every(x=>match.winnerIds.includes(x)))):match.resultType):"pending";const winners=document.createElement("div");winners.className="result-winners";function choose(v){outcome=v;for(const b of winners.children)b.classList.toggle("selected",b.dataset.value===v);}for(const [v,label] of [["pending","Not completed"],["draw","Draw"],["noContest","No Contest"],...sides.map((s,i)=>[String(i),s.label])]){const b=makeButton(label,"purple-button",()=>choose(v));b.dataset.value=v;winners.append(b);}panel.append(winners);choose(outcome);const finish=document.createElement("select");opts(finish,["Not recorded","Pinfall","Submission","Retrieve championship","Knockout","Count-out","Disqualification","Escape","Other"],match.resultDetails?.finish);panel.append(document.createTextNode("Method of victory: "),finish);const ids=sides.flatMap(s=>s.memberIds),entryRows=[];const rumble=["Royal Rumble","Last Man Standing"].includes(match.type)&&ids.length>=10;const elimination=rumble||["Lee Lover Classic","Elimination Chamber","Battle Royal"].includes(match.type);if(elimination){for(let i=0;i<ids.length;i++){const row=document.createElement("div");row.className="entry-row";const sel=document.createElement("select");sel.add(new Option("Entry not recorded",""));for(const x of ids)sel.add(new Option(nameOf(x),x));sel.value=match.resultDetails?.entryOrder?.[i]||(rumble?(match.entryLocks?.[i]?ids[i]:""):ids[i]);if(rumble&&match.entryLocks?.[i])sel.disabled=true;const num=document.createElement("input");num.type="number";num.min=0;num.max=ids.length-1;num.placeholder="Elims";num.value=match.resultDetails?.eliminations?.[sel.value]??"";sel.onchange=()=>{num.value=match.resultDetails?.eliminations?.[sel.value]??"";};row.append(document.createTextNode(`#${i+1}`),sel,num);panel.append(row);entryRows.push({sel,num});}}const extra=document.createElement("textarea");extra.placeholder="Optional stage winners, score, elimination order or result notes";extra.value=match.resultDetails?.notes||"";panel.append(extra);const save=makeButton("Confirm match result","gold-button",async()=>{if(!isAdmin||selectedEventId!==eventId)return;save.disabled=true;try{if(outcome!=="pending"&&selectedEventStatus!=="published")throw Error("Publish event before confirming results.");const side=sides[Number(outcome)];if(!side&&!["pending","draw","noContest"].includes(outcome))throw Error("Select result.");const entryOrder=entryRows.map(r=>r.sel.value),known=entryOrder.filter(Boolean);if(new Set(known).size!==known.length)throw Error("Duplicate entry position.");const eliminations={};for(const r of entryRows){if(r.num.value!==""){const n=Number(r.num.value);if(!r.sel.value||!Number.isInteger(n)||n<0||n>=ids.length)throw Error("Invalid elimination count.");eliminations[r.sel.value]=n;}}await updateDoc(doc(db,"events",eventId,"matches",id),{completed:outcome!=="pending",resultType:side?"win":outcome,winnerIds:side?.memberIds||[],winnerTeamIds:side?.teamId?[side.teamId]:[],winnerLabel:side?.label||"",resultDetails:{finish:finish.value,entryOrder,eliminations,notes:extra.value,winningEntry:side&&entryOrder.includes(side.memberIds[0])?entryOrder.indexOf(side.memberIds[0])+1:null}});await loadMatches(eventId);}catch(e){alert(e.message);}finally{save.disabled=false;}});panel.append(save,makeButton("Cancel","purple-button",()=>panel.remove()));}catch(e){alert(e.message);}}
+// CREATE EVENT
+
+el("create-event-btn").onclick=async()=>{
+  if(!isAdmin||!auth.currentUser||el("create-event-btn").disabled)return;
+  const title=el("event-title").value.trim();
+  const type=el("event-type").value.trim();
+  const date=el("event-date").value;
+  const location=el("event-location").value.trim();
+  const description=el("event-description").value.trim();
+
+  if(!title||!type||!date) {
+    alert("Enter an event name, type, and date.");
+    return;
+  }
+  el("create-event-btn").disabled=true;
+  try {
+    const season=Number(el("event-season").value);if(type!=="HFE"&&(!Number.isInteger(season)||season<1))throw Error("Enter a valid season.");const artwork=await readArtwork(el("event-art"));await addDoc(collection(db,"events"),{
+      title,type,date,location,description,season:type==="HFE"?null:season,artwork:artwork||"",lifecycle:"active",countsTowardMPW:type!=="HFE",
+      authorUid:auth.currentUser.uid,
+      publicationStatus:"draft"
+    });
+    for(const id of [
+      "event-title","event-type","event-date",
+      "event-location","event-description"
+    ])el(id).value="";
+    el("event-art").value="";el("status-filter").value="draft";el("hfe-create-note").hidden=true;
+    el("show-filter").value="all";
+    await refreshEventLists();
+    alert("Event draft created successfully!");
+  } catch(error) {
+    alert("Unable to create event: "+error.message);
+  } finally {el("create-event-btn").disabled=false;}
+};
+
+// LOGIN
+
+el("login-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=el("sign-in-btn");
+  button.disabled=true;
+  setAuthMessage("Signing in...");
+  try {
+    await signInWithEmailAndPassword(
+      auth,
+      el("login-email").value.trim(),
+      el("login-password").value
+    );
+    el("login-password").value="";
+    setAuthMessage("");
+  } catch(error) {
+    console.error(error);
+    setAuthMessage(
+      "Unable to sign in. Check your email and password."
+    );
+  } finally {
+    button.disabled=false;
+  }
+});
+
+// LOGOUT
+
+el("sign-out-btn").onclick=async()=>{
+  const button=el("sign-out-btn");
+  button.disabled=true;
+  setAuthMessage("Signing out...");
+  try {
+    await signOut(auth);
+    setAuthMessage("");
+  } catch(error) {
+    setAuthMessage("Unable to sign out: "+error.message);
+  } finally {
+    button.disabled=false;
+  }
+};
+
+// AUTH STATE
+
+onAuthStateChanged(auth,async user=>{
+  const version=++authVersion;
+  isAdmin=false;eventCache=[];el("dashboard").replaceChildren();el("event-list").textContent="Loading events…";
+  closeEvent();
+
+  el("event-admin").hidden=true;
+  el("event-drafts").hidden=true;
+  el("event-management-controls").hidden=true;
+  el("publishing-controls").hidden=true;
+  el("match-booking-section").hidden=true;
+  el("signed-out-panel").hidden=true;
+  el("signed-in-panel").hidden=true;
+  el("account-status").textContent="Checking account...";
+
+  if(user) {
+    try {
+      const profile=await getDoc(doc(db,"users",user.uid));
+      if(version!==authVersion)return;
+      isAdmin=profile.exists()&&
+        profile.data().active===true&&
+        profile.data().role==="admin";
+    } catch(error) {
+      if(version!==authVersion)return;
+      console.error(error);
+    }
+  }
+  if(version!==authVersion)return;
+
+  if(user) {
+    el("signed-in-panel").hidden=false;
+    el("account-email").textContent=
+      user.email||"Signed-in account";
+    el("account-status").textContent=
+      isAdmin?"ADMINISTRATOR":"SIGNED IN";
+  } else {
+    el("signed-out-panel").hidden=false;
+    el("account-status").textContent="PUBLIC VISITOR";
+  }
+
+  el("event-admin").hidden=!isAdmin;
+  el("event-drafts").hidden=true;
+  await loadEvents();
+  if(version!==authVersion)return;
+  if(isAdmin)await loadDrafts();
+});
 </script>
 </body>
 </html>

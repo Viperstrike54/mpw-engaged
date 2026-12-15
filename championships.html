@@ -118,13 +118,10 @@ dialog h2{color:var(--gold)}
  .auth input{width:130px}
 }
 </style>
-</head>
+<style>#mpw-universal{position:sticky;top:0;z-index:50;background:linear-gradient(110deg,#1b1425,#281334);border:0;border-bottom:1px solid #51415b;border-radius:0;margin:0;padding:16px 0 10px;text-align:left;color:#f5f0fa;font:15px system-ui,sans-serif}#mpw-universal .mpw-wrap{max-width:1100px;margin:auto;padding:0 16px}#mpw-universal .mpw-head{display:flex;align-items:center;justify-content:space-between;gap:12px}#mpw-universal .mpw-brand{font-size:20px;font-weight:900;letter-spacing:3px;color:#d9b769}#mpw-universal .mpw-tag{font-size:10px;letter-spacing:2px}#mpw-universal .mpw-season{font-size:11px;color:#d9b769;border:1px solid #8c754b;border-radius:20px;padding:6px 10px}#mpw-universal nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0 2px;scrollbar-width:thin}#mpw-universal nav a{position:static;display:block;flex:none;border:1px solid #66536f;border-radius:24px;padding:9px 12px;color:#f5f0fa;text-decoration:none;font-size:12px;font-weight:400;white-space:nowrap}#mpw-universal nav a[aria-current=page]{background:#d9b769;color:#17101e;font-weight:700}#mpw-universal nav a:focus-visible{outline:2px solid #fff}</style></head>
 <body>
 
-<header>
- <div class="brand">🔮 MPW ENGAGED</div>
- <a href="index.html">← Main Website</a>
-</header>
+<header id="mpw-universal"><div class="mpw-wrap"><div class="mpw-head"><div><div class="mpw-brand">MPW ENGAGED</div><div class="mpw-tag">MANTRA PRO WRESTLING</div></div><span class="mpw-season">SEASON 3</span></div><nav aria-label="Main navigation"><a href="index.html">News &amp; Promos</a><a href="events.html">Match Cards</a><a href="rankings.html">Rankings</a><a href="index.html?view=roster">Roster</a><a href="championships.html" aria-current="page">Championship History</a><a href="match-history.html">Match Type History</a><a href="tournaments.html">Tournaments</a><a href="extra-info.html">Extra MPW Info</a></nav></div></header>
 
 <main>
  <div class="card">
@@ -157,7 +154,7 @@ dialog h2{color:var(--gold)}
 
  <div id="promotionTabs" class="tabs"></div>
  <div id="ranking"></div>
- <div id="selector" class="tabs"></div>
+ <div class="flex"><h2>Championships</h2><button id="reorderTitles" hidden>Reorder Championships</button></div><div id="selector" class="tabs"></div>
  <div id="content"></div>
 </main>
 
@@ -176,7 +173,7 @@ import {initializeApp} from
 
 import {
  getFirestore,collection,doc,getDoc,getDocs,
- setDoc,updateDoc,query,where,runTransaction
+ setDoc,updateDoc,query,where,runTransaction,writeBatch
 } from
  "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
@@ -212,7 +209,9 @@ let selected="mpw";
 let promotion="MPW";
 const titlePromotion=t=>t.promotion==="HFE"||String(t.id).startsWith("hfe-")?"HFE":"MPW";
 const eventPromotion=e=>String(e.type||"").trim().toLowerCase()==="hfe"?"HFE":e.countsTowardMPW===false?"Excluded":"MPW";
-const visibleTitles=()=>titles.filter(t=>titlePromotion(t)===promotion);
+const defaultOrder=['mpw','heavyweight','light-heavyweight','intercontinental','united-states','tag-team','trios','north-american','television','hardcore','womens','hfe-main','hfe-ultraviolent','hfe-impact','hfe-havok-tag'];
+const orderOf=t=>Number.isFinite(t.displayOrder)?t.displayOrder:(defaultOrder.includes(t.id)?1000+defaultOrder.indexOf(t.id):2000);
+const visibleTitles=()=>titles.filter(t=>titlePromotion(t)===promotion).sort((a,b)=>orderOf(a)-orderOf(b)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
 let tab="lineage";
 let admin=false;
 let loading=true;
@@ -344,6 +343,7 @@ function rank(){
 
 function render(){
  $("addTitle").hidden=!admin;
+ $("reorderTitles").hidden=!admin||loading||!visibleTitles().length;
  $("promotionTabs").innerHTML=["MPW","HFE"].map(p=>`<button data-promotion="${p}" class="${promotion===p?"active":""}">${p} Championships</button>`).join("");
 
  $("ranking").innerHTML=`
@@ -949,6 +949,21 @@ function editNotes(){
  );
 }
 
+function reorderTitles(){
+ if(!admin||loading)return;
+ const group=promotion, rows=visibleTitles().map(t=>({id:t.id,name:t.name}));
+ openModal('Reorder '+group+' Championships','<p>Use the arrows to set the navigation order. Prestige rankings are unchanged.</p><div id="orderRows"></div>',async()=>{
+  if(!admin)return;
+  try{
+   const batch=writeBatch(db);
+   rows.forEach((r,i)=>{const t=titles.find(t=>t.id===r.id);if(!t||titlePromotion(t)!==group)throw Error('Championship list changed. Reopen the editor.');batch.set(doc(db,'championships',r.id),{name:t.name,promotion:group,displayOrder:i},{merge:true});});
+   await batch.commit();closeModal();await load();
+  }catch(e){alert('Order not saved: '+e.message);}
+ });
+ function draw(){ $('orderRows').innerHTML=rows.map((r,i)=>`<div class="record flex"><span>${i+1}. ${esc(r.name)}</span><span><button type="button" data-move="${i}" data-dir="-1" ${i===0?'disabled':''} aria-label="Move up">↑</button> <button type="button" data-move="${i}" data-dir="1" ${i===rows.length-1?'disabled':''} aria-label="Move down">↓</button></span></div>`).join(''); }
+ $('orderRows').onclick=e=>{const b=e.target.closest('[data-move]');if(!b)return;const i=Number(b.dataset.move),j=i+Number(b.dataset.dir);if(j<0||j>=rows.length)return;[rows[i],rows[j]]=[rows[j],rows[i]];draw();};draw();
+}
+$("reorderTitles").onclick=reorderTitles;
 $("cancelBtn").onclick=closeModal;
 $("addTitle").onclick=()=>editTitle(true);
 

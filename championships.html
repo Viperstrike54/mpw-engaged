@@ -312,16 +312,13 @@ async function saveTitle(t){
  try{
   message("Saving to Firebase...");
   const ref=doc(db,"championships",t.id);
-  const existing=await getDoc(ref);
-
-  const payload={...t};
-  delete payload.id;
-
-  if(existing.exists()){
-   await updateDoc(ref,payload);
-  }else{
-   await setDoc(ref,payload);
-  }
+  const baseline=titles.find(x=>x.id===t.id);
+   const payload={...t};delete payload.id;
+   await runTransaction(db,async tx=>{
+    const existing=await tx.get(ref);
+    if(existing.exists()&&(!baseline||JSON.stringify(normalize(t.id,existing.data()))!==JSON.stringify(baseline)))throw Error("Championship changed since loading. Refresh and retry.");
+    tx.set(ref,payload);
+   });
 
   message("Saved successfully to Firebase.");
   await load();
@@ -741,7 +738,7 @@ function editReign(id){
   field("Months Held (decimals allowed)","fMonths",
    r.months,"number")+
   field("Match Type Won","fType",r.type)+
-  field("Notes","fNotes",r.notes),
+  field("Notes","fNotes",r.notes)+(adding?choice("Reign placement","fPlacement",["Historical — preserve current champion","New current reign"],"Historical — preserve current champion"):""),
   async()=>{
    if(!val("fName")){
     alert("Enter the champion or team.");return;
@@ -767,9 +764,7 @@ function editReign(id){
 
    if(adding){
     t.reigns.push(r);
-    t.champion=r.name;
-    t.members=r.members;
-    t.status="Active";
+    if(val("fPlacement")==="New current reign"){t.champion=r.name;t.members=r.members;t.status="Active";}else if(t.champion&&t.reigns.length>1){t.reigns.pop();t.reigns.splice(t.reigns.length-1,0,r);}
    }
 
    if(await saveTitle(t))closeModal();
@@ -785,6 +780,7 @@ function editReign(id){
 function editMatch(id){
  const t=copyCurrent();
  let m=t.matches.find(x=>x.id===id);
+ if(m?.sourceEventId){alert("Linked results require reconciliation with their source event. Direct editing is disabled.");return;}
 
  if(!m){
   m={
@@ -839,7 +835,7 @@ async function importEventResult(){
   const targetPromotion=titlePromotion(current());
    const groups=await Promise.all(events.docs.filter(e=>eventPromotion(e.data())===targetPromotion&&e.data().lifecycle!=="cancelled").map(async e=>{
    const matches=await getDocs(collection(db,"events",e.id,"matches"));
-   return matches.docs.map(m=>({eventId:e.id,matchId:m.id,event:e.data().title||"Untitled Event",date:e.data().date||"",...m.data()}));
+   return matches.docs.map(m=>({eventId:e.id,matchId:m.id,event:e.data().title||"Untitled Event",date:e.data().date||"",...m.data(),historical:e.data().recordingMode==="historical"}));
   }));
   if(!admin||selected!==titleId)return;
   const t=current();
@@ -848,10 +844,12 @@ async function importEventResult(){
   if(!candidates.length){alert("No unimported completed results found.");return;}
   openModal("Import Event Result — "+t.name,
    `<p>Linked title matches (including multi-title matches) and matching legacy bookings are shown. Each title is reviewed separately. Verify legacy matches manually. Import in chronological order. Do not import matches already entered manually.</p><label>Completed match</label><select id="fSource">${candidates.map((m,i)=>`<option value="${i}">${esc(m.date)} — ${esc(m.event)} — ${esc(m.name)} — ${esc(m.winnerLabel||m.resultType)}${m.stakes?"":" — LEGACY: verify title"}</option>`).join("")}</select>`+
-   `<div id="resultSuggestion" class="notice"></div>`+choice("Championship outcome","fOutcome",["Choose outcome","Successful Defense","Retained (no defense credit)","Title Changed","Vacant Title Won","History Only"],"Choose outcome")+
-   field("Notes (optional)","fNotes"),async()=>{
+   `<div id="resultSuggestion" class="notice"></div>`+choice("Championship outcome","fOutcome",["Choose outcome","Successful Defense","Retained (no defense credit)","Title Changed","Vacant Title Won","Inaugural Champion","History Only","Link Existing History"],"Choose outcome")+
+   field("Historical champion entering (optional)","fEnteringHistory")+
+    field("Notes (optional)","fNotes")+`<p>Historical events may only be recorded as History Only or linked to an existing manual match. Neither changes reigns, defenses or current champions.</p><label>Existing manual match (for linking only)</label><select id="fExisting"><option value="">Choose existing match</option>${t.matches.filter(x=>!x.sourceEventId).map(x=>`<option value="${esc(x.id)}">${esc(x.event)} — ${esc(x.participants)} — ${esc(x.winner)}</option>`).join("")}</select>`,async()=>{
     const m=candidates[Number(val("fSource"))], outcome=val("fOutcome"), notes=val("fNotes");
-    if(!m||outcome==="Choose outcome"){alert("Choose a match and outcome.");return;}
+    const existingId=val("fExisting"), historicalEntering=val("fEnteringHistory");
+     if(!m||outcome==="Choose outcome"){alert("Choose a match and outcome.");return;}
     if(!confirm("Import this result into "+t.name+"? Confirm it has not already been entered manually."))return;
     try{
      await runTransaction(db,async tx=>{
@@ -869,15 +867,22 @@ async function importEventResult(){
        if(next.matches.some(x=>x.sourceEventId===m.eventId&&x.sourceMatchId===m.matchId))throw Error("Already imported.");
       const side=(live.sides||[]).find(s=>s.memberIds?.length&&s.memberIds.length===live.winnerIds?.length&&s.memberIds.every(id=>live.winnerIds.includes(id)));
       const winner=live.resultType==="win"?(side?.label||live.winnerLabel||""):live.resultType;
-      const entering=next.status==="Vacant"?"VACANT":next.champion;
+      const historical=es.data().recordingMode==="historical";
+       const historyOnly=["History Only","Link Existing History"].includes(outcome);
+       if(historical&&!historyOnly)throw Error("Historical events cannot change current champions or defense totals.");
+       if(!historyOnly&&(next.matches.some(x=>!x.sourceEventId||!x.sourceDate||x.sourceDate>(es.data().date||""))||!es.data().date))throw Error("Manual or later history exists. Reconcile before changing lineage.");
+       const entering=historical?historicalEntering:outcome==="Inaugural Champion"?"INAUGURAL":next.status==="Vacant"?"VACANT":next.champion;
       const normName=x=>String(x||"").trim().toLowerCase();
       const last=next.reigns.at(-1);
-      if(outcome!=="History Only"&&next.status==="Inactive")throw Error("Championship is inactive.");
-      if(outcome==="Successful Defense"){
+      if(!historyOnly&&next.status==="Inactive")throw Error("Championship is inactive.");
+      if(!historyOnly&&outcome!=="Inaugural Champion"&&next.status==="Active"&&!(live.sides||[]).some(s=>normName(s.label||s.memberNames?.join(" & "))===normName(next.champion)))throw Error("Current champion must be a participant.");
+       if(outcome==="Successful Defense"){
        if(live.resultType!=="win"||!winner||normName(winner)!==normName(next.champion)||!last||normName(last.name)!==normName(next.champion)||next.status!=="Active")throw Error("Winner must match the active champion and latest recorded reign. Check lineage first.");
        last.defenses=num(last.defenses)+1;
       }
-      if(["Title Changed","Vacant Title Won"].includes(outcome)){
+      if(["Title Changed","Vacant Title Won","Inaugural Champion"].includes(outcome)){
+        if(outcome==="Inaugural Champion"&&(next.champion||next.reigns.length||next.matches.length||next.status==="Inactive"))throw Error("Inaugural champion requires an empty championship history and no recorded champion.");
+        if(outcome==="Vacant Title Won"&&next.champion)throw Error("Clear the former champion before awarding a vacant title.");
        if(live.resultType!=="win"||!side||!winner)throw Error("A winning side is required.");
        if(outcome==="Vacant Title Won"&&next.status!=="Vacant")throw Error("Mark the title vacant first.");
        if(outcome==="Title Changed"&&(next.status!=="Active"||!next.champion||normName(winner)===normName(next.champion)))throw Error("A different winner and active champion are required.");
@@ -886,14 +891,22 @@ async function importEventResult(){
       }
       if(outcome==="Retained (no defense credit)"&&(next.status!=="Active"||!next.champion))throw Error("An active champion is required.");
       const entry={id:uid(),sourceEventId:m.eventId,sourceMatchId:m.matchId,sourceResultType:live.resultType,sourceWinnerIds:live.winnerIds||[],sourceSides:live.sides||[],sourceDate:es.data().date||"",format:live.format||"",event:es.data().title||m.event,participants:(live.sides||[]).map(s=>s.label||s.memberNames?.join(" & ")||"").join(" vs "),entering,type:live.type||"",winner,outcome,notes};
-      next.matches.push(entry);
+      const sameName=x=>String(x||"").trim().toLowerCase();
+       if(outcome==="Link Existing History"){
+        const old=next.matches.find(x=>x.id===existingId&&!x.sourceEventId);
+        if(!old||sameName(old.event)!==sameName(entry.event)||sameName(old.winner)!==sameName(entry.winner))throw Error("Existing match must have the same event and winner. Verify the manual entry first.");
+        Object.assign(old,{sourceEventId:entry.sourceEventId,sourceMatchId:entry.sourceMatchId,sourceResultType:entry.sourceResultType,sourceWinnerIds:entry.sourceWinnerIds,sourceSides:entry.sourceSides,sourceDate:entry.sourceDate});
+       }else{
+        if(next.matches.some(x=>sameName(x.event)===sameName(entry.event)&&sameName(x.winner)===sameName(entry.winner)&&(!x.sourceEventId||sameName(x.participants)===sameName(entry.participants))))throw Error("Possible duplicate title match. Link the existing manual entry or review history first.");
+        next.matches.push(entry);
+       }
       next.log.unshift({id:uid(),event:entry.event,type:outcome,people:entry.participants,description:"Imported title match: "+winner});
       const payload={...next};delete payload.id;tx.set(ref,payload);
      });
      closeModal();await load();message("Title result imported successfully.");
     }catch(e){alert("Import failed: "+e.message);}
    });
-   function suggest(){const m=candidates[Number(val("fSource"))];const norm=x=>String(x||"").trim().toLowerCase();const winner=m.winnerLabel||(m.sides||[]).find(s=>s.memberIds?.length===m.winnerIds?.length&&s.memberIds.every(id=>m.winnerIds.includes(id)))?.label;let suggestion="History Only";if(m.resultType==="win"&&winner){if(t.status==="Vacant")suggestion="Vacant Title Won";else if(t.status==="Active"&&t.champion)suggestion=norm(winner)===norm(t.champion)?"Successful Defense":"Title Changed";}$("resultSuggestion").textContent="Recorded winner: "+(winner||m.resultType)+" • Current champion: "+(t.status==="Vacant"?"VACANT":t.champion||"Unknown")+" • Suggested outcome: "+suggestion+". Verify before saving.";$("fOutcome").value=suggestion;}
+   function suggest(){const m=candidates[Number(val("fSource"))];const norm=x=>String(x||"").trim().toLowerCase();const winner=m.winnerLabel||(m.sides||[]).find(s=>s.memberIds?.length===m.winnerIds?.length&&s.memberIds.every(id=>m.winnerIds.includes(id)))?.label;let suggestion="History Only";if(!m.historical&&m.resultType==="win"&&winner){if(t.status==="Vacant")suggestion="Vacant Title Won";else if(t.status==="Active"&&t.champion)suggestion=norm(winner)===norm(t.champion)?"Successful Defense":"Title Changed";}$("resultSuggestion").textContent="Recorded winner: "+(winner||m.resultType)+" • Current champion: "+(t.status==="Vacant"?"VACANT":t.champion||"Unknown")+" • Suggested outcome: "+suggestion+". Verify before saving.";$("fOutcome").value=suggestion;}
    $("fSource").onchange=suggest;suggest();
  }catch(e){message("Unable to load event results: "+e.message);}
 }

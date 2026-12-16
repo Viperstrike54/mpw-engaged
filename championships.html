@@ -304,6 +304,14 @@ async function load(){
  render();
 }
 
+// Compare document values independently of Firestore map key ordering.
+function stableRecord(value){
+ if(Array.isArray(value))return value.map(stableRecord);
+ if(value!==null&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stableRecord(value[k])]));
+ return value;
+}
+const sameRecord=(a,b)=>JSON.stringify(stableRecord(a))===JSON.stringify(stableRecord(b));
+
 async function saveTitle(t){
  if(!admin){
   alert("Only active MPW admins can edit championships.");
@@ -316,7 +324,7 @@ async function saveTitle(t){
    const payload={...t};delete payload.id;
    await runTransaction(db,async tx=>{
     const existing=await tx.get(ref);
-    if(existing.exists()&&(!baseline||JSON.stringify(normalize(t.id,existing.data()))!==JSON.stringify(baseline)))throw Error("Championship changed since loading. Refresh and retry.");
+    if(existing.exists()&&(!baseline||!sameRecord(normalize(t.id,existing.data()),baseline)))throw Error("Championship changed since loading. Refresh and retry.");
     tx.set(ref,payload);
    });
 

@@ -472,6 +472,7 @@ async function finalizeWithTitles(id, docs){
   const ids=[...new Set(titleMatches.flatMap(m=>m.championshipIds||[]))];
   const snapshots=await Promise.all(ids.map(t=>tx.get(doc(db,"championships",t))));
   const titles=new Map(snapshots.map(t=>[t.id,t.exists()?t.data():null]));
+  const before=new Map([...titles].map(([k,v])=>[k,structuredClone(v)]));
   const changed=new Set(), issues=[];let applied=0;
   for(const m of titleMatches){
    if(!m.championshipIds?.length){issues.push((m.name||m.id)+": no linked championship ID; use manual import.");continue;}
@@ -499,12 +500,32 @@ async function finalizeWithTitles(id, docs){
     t.matches.push(entry);t.log.unshift({id:crypto.randomUUID(),...source,event:entry.event,type:outcome,people:entry.participants,description:"Automatic title result: "+winner.label});changed.add(tid);applied++;
    }
   }
+  const rollback=[...changed].map(tid=>({tid,before:before.get(tid),after:titles.get(tid)}));
+  if(new TextEncoder().encode(JSON.stringify(rollback)).length>350000)throw Error("Championship history too large for safe automatic reversal. Use manual review.");
   for(const tid of changed)tx.update(doc(db,"championships",tid),titles.get(tid));
-  tx.update(er,{lifecycle:"completed",championshipProcessing:{applied,issues,locked:changed.size>0||e.championshipProcessing?.locked===true}});
+  tx.update(er,{lifecycle:"completed",championshipProcessing:{applied,issues,locked:changed.size>0||e.championshipProcessing?.locked===true,rollback}});
   return {applied,issues};
  });
 }
-async function lifecycle(next){if(!isAdmin||!selectedEventId||savingStatus)return;const id=selectedEventId;savingStatus=true;try{const docs=(await getDocs(collection(db,"events",id,"matches"))).docs,p=progressOf(docs);if(next==="completed"&&(selectedEventStatus!=="published"||!p.total||p.done!==p.total))throw Error("Publish and result every match first.");if(next==="cancelled"&&p.done)throw Error("Cannot cancel an event with recorded results.");if(next==="active"&&selectedEventData?.championshipProcessing?.locked)throw Error("This event has automatic championship updates. Reopening is blocked until a safe correction workflow is available.");if(!confirm(next==="active"?"Reopen this event?":next==="completed"?(historical(selectedEventData)?"Finalize historical event? Championship results will require manual reconciliation.":"Finalize and archive this live event? Eligible title results will update championships automatically."):"Cancel this event?"))return;if(next==="completed"){const r=await finalizeWithTitles(id,docs);alert("Event finalized. Championship results applied: "+r.applied+(r.issues.length?"\nManual review required:\n"+r.issues.join("\n"):""));}else await updateDoc(doc(db,"events",id),{lifecycle:next});if(selectedEventId===id)await openEvent(id);await refreshEventLists();}catch(e){alert(e.message);}finally{savingStatus=false;}}
+// Conservative reversal: only restore unchanged title documents from this event's journal.
+function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==="object")return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
+async function reopenSafely(id){
+ const [titleList,tournamentList]=await Promise.all([getDocs(collection(db,"championships")),getDocs(collection(db,"tournaments"))]);
+ const er=doc(db,"events",id);
+ await runTransaction(db,async tx=>{
+  const es=await tx.get(er);if(!es.exists())throw Error("Event missing.");const e=es.data();
+  if(!["completed","cancelled"].includes(e.lifecycle))throw Error("Event is not archived or cancelled.");
+  const journal=e.championshipProcessing?.rollback||[];
+  if(e.championshipProcessing?.locked&&!journal.length)throw Error("Older automatic championship updates have no reversal journal. Manual reconciliation is required.");
+  const refs=new Map(titleList.docs.map(d=>[d.id,d.ref]));for(const j of journal)refs.set(j.tid,doc(db,"championships",j.tid));
+  const [ts,bs]=await Promise.all([Promise.all([...refs.values()].map(r=>tx.get(r))),Promise.all(tournamentList.docs.map(d=>tx.get(d.ref)))]);
+  for(const b of bs){if(b.exists()&&Object.values(b.data().links||{}).some(k=>String(k).startsWith(id+"/")))throw Error("Tournament result linked to this event. Clear or reconcile the bracket link first.");}
+  for(const t of ts){const j=journal.find(x=>x.tid===t.id);if(j){if(!t.exists()||JSON.stringify(canonical(t.data()))!==JSON.stringify(canonical(j.after)))throw Error("Championship changed after finalization: "+t.id+". Reversal blocked.");}else if(t.exists()&&(t.data().matches||[]).some(m=>m.sourceEventId===id))throw Error("Manually linked championship history exists. Reconcile it before reopening.");}
+  for(const j of journal)tx.set(doc(db,"championships",j.tid),j.before);
+  tx.update(er,{lifecycle:"active",championshipProcessing:{applied:0,issues:[],locked:false,rollback:[]}});
+ });
+}
+async function lifecycle(next){if(!isAdmin||!selectedEventId||savingStatus)return;const id=selectedEventId;savingStatus=true;try{const docs=(await getDocs(collection(db,"events",id,"matches"))).docs,p=progressOf(docs);if(next==="completed"&&(selectedEventStatus!=="published"||!p.total||p.done!==p.total))throw Error("Publish and result every match first.");if(next==="cancelled"&&p.done)throw Error("Cannot cancel an event with recorded results.");if(!confirm(next==="active"?"Reopen this event? Any reversible automatic title updates will be undone. Match results remain recorded until you edit them.":next==="completed"?(historical(selectedEventData)?"Finalize historical event? Championship results will require manual reconciliation.":"Finalize and archive this live event? Eligible title results will update championships automatically."):"Cancel this event?"))return;if(next==="completed"){const r=await finalizeWithTitles(id,docs);alert("Event finalized. Championship results applied: "+r.applied+(r.issues.length?"\nManual review required:\n"+r.issues.join("\n"):""));}else if(next==="active")await reopenSafely(id);else await updateDoc(doc(db,"events",id),{lifecycle:next});if(selectedEventId===id)await openEvent(id);await refreshEventLists();}catch(e){alert(e.message);}finally{savingStatus=false;}}
 
 el("finalize-event").onclick=()=>lifecycle("completed");el("reopen-event").onclick=()=>lifecycle("active");el("cancel-event").onclick=()=>lifecycle("cancelled");
 async function loadMatches(eventId) {

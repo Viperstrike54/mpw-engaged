@@ -74,6 +74,8 @@ label{
 .Active{background:#4bd88b}
 .Vacant{background:#f5c64d}
 .Inactive{background:#f0717e}
+.prestige-icons{display:inline-flex;align-items:center;gap:.08em;vertical-align:middle;color:var(--gold)}
+.prestige-icons>svg{width:1.05em;height:1.05em;flex:none}
 .stars{font-size:24px;color:var(--gold);letter-spacing:2px}
 .hero{
  display:grid;grid-template-columns:150px 1fr;
@@ -263,11 +265,9 @@ function message(s){
 }
 
 function stars(n){
- let s="";
- for(let i=1;i<=5;i++){
-  s+=n>=i?"★":n>=i-.5?"⯪":"☆";
- }
- return s;
+ const rating=Math.max(0,Math.min(5,Number(n)||0));
+ const path="M12 2 L15.1 8.3 L22 9.3 L17 14.2 L18.2 21.1 L12 17.8 L5.8 21.1 L7 14.2 L2 9.3 L8.9 8.3 Z";
+ return `<span class="prestige-icons" role="img" aria-label="${rating} out of 5 stars">${Array.from({length:5},(_,i)=>{const fill=Math.max(0,Math.min(1,rating-i));return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.5"/>${fill?`<svg x="0" y="0" width="${24*fill}" height="24" overflow="hidden"><path d="${path}" fill="currentColor"/></svg>`:""}</svg>`;}).join("")}</span>`;
 }
 
 function button(label,fn){
